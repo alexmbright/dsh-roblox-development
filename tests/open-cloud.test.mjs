@@ -44,7 +44,7 @@ async function call(routes, name, body, options) {
     writeHead(statusCode) { this.statusCode = statusCode; },
     end(payload) { result = { status: this.statusCode, text: payload.toString('utf8') }; },
   };
-  await route.handler(request(body, options), res);
+  await route.handler(request(body, options), res, options?.peer);
   return { status: result.status, text: result.text, json: JSON.parse(result.text) };
 }
 
@@ -222,4 +222,35 @@ test('DSH Desktop forwarded requests (no Origin, no Sec-Fetch-Site) reach the st
     const result = await call(routes, action, { field: 'creatorUserId', value: '12345' }, { headers: { origin: undefined } });
     assert.equal(result.status, 200, action);
   }
+});
+
+test('DSH 0.2.3: the Peer the web server admitted decides, without connection.admit', async () => {
+  // 0.2.3 authenticates required routes in the web server and passes a provider-owned Peer that is
+  // not connection.browserPeer. connection may be absent from the registrant context.
+  const store = fakeStore();
+  const owner = { principal: { kind: 'owner' }, signal: new AbortController().signal };
+  const routes = buildOpenCloudRoutes({ get: key => (key === 'credentials' ? store : undefined) });
+  for (const action of ['read', 'write', 'clear']) {
+    const result = await call(routes, action, { field: 'creatorUserId', value: '12345' }, { peer: owner, headers: { origin: undefined, cookie: undefined } });
+    assert.equal(result.status, 200, action);
+  }
+  const aborted = new AbortController();
+  aborted.abort();
+  for (const [peer, headers, expected] of [
+    [{ principal: { kind: 'guest' }, signal: owner.signal }, {}, 403],
+    [{ principal: { kind: 'owner' }, signal: aborted.signal }, {}, 401],
+    [owner, { origin: 'http://127.0.0.1:1' }, 403],
+    [owner, { 'sec-fetch-site': 'cross-site' }, 403],
+  ]) {
+    const result = await call(routes, 'read', { field: 'apiKey' }, { peer, headers });
+    assert.equal(result.status, expected);
+  }
+});
+
+test('every bridge route is registered as an authenticated route', async () => {
+  const { mountOpenCloudBridge } = await import('../open-cloud-bridge.js');
+  const registered = [];
+  mountOpenCloudBridge({ get: key => (key === 'webServer' ? { register: route => { registered.push(route); return () => {}; } } : undefined) });
+  assert.ok(registered.length > 0);
+  for (const route of registered) assert.equal(route.auth, 'required', route.path);
 });

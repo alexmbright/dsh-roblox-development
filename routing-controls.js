@@ -308,8 +308,8 @@ function loadState() {
 /** Build the exact routes this row serves. */
 function buildRoutes(ctx) {
   const llm = () => ctx.get('llm');
-  const post = handler => async (req, res) => {
-    if (rejectBrowserRequest(ctx, req, res)) return;
+  const post = handler => async (req, res, peer) => {
+    if (rejectBrowserRequest(ctx, req, res, peer)) return;
     if (req.method !== 'POST') { writeJson(res, 405, { ok: false, code: 'method-not-allowed', message: 'POST required' }); return; }
     try {
       await handler(req, res);
@@ -448,7 +448,7 @@ export function apply(ctx, config) {
     const disposers = [];
     for (const route of buildRoutes(ctx)) {
       try {
-        disposers.push(server.register({ kind: route.kind, path: route.path, handler: route.handler }));
+        disposers.push(server.register({ kind: route.kind, path: route.path, handler: route.handler, auth: 'required' }));
       } catch (error) {
         console.warn(`[roblox-routing] bridge route ${route.path} unavailable: ${error?.message ?? error}`);
       }

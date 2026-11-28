@@ -61,9 +61,25 @@ function sameOrigin(req) {
   }
 }
 
-/** Require the authenticated DSH browser owner before running any bridge operation. */
-export function browserOwnerRejection(ctx, req) {
+/**
+ * Require the authenticated DSH browser owner before running any bridge operation.
+ *
+ * DSH 0.2.3+: the web server authenticates every `auth: 'required'` route itself and hands the
+ * admitted Peer to the handler. Each credential provider owns its Peer, so the owner is identified
+ * by its principal, not by identity with `connection.browserPeer` (now an in-process Peer only).
+ * DSH 0.2.2-rc.5: handlers receive no Peer; admission is asked of `connection.admit`, whose owner
+ * Peer is `connection.browserPeer`.
+ * @param ctx - registrant context (legacy path reads `connection`).
+ * @param req - the incoming request.
+ * @param peer - the Peer the web server admitted, when it passes one.
+ * @returns an HTTP status to refuse with, or undefined to serve.
+ */
+export function browserOwnerRejection(ctx, req, peer) {
   if (!sameOrigin(req)) return 403;
+  if (peer !== undefined && peer !== null) {
+    if (peer.signal?.aborted) return 401;
+    return peer.principal?.kind === 'owner' ? undefined : 403;
+  }
   try {
     const connection = ctx.get('connection');
     if (typeof connection?.admit !== 'function') return 503;
@@ -76,8 +92,8 @@ export function browserOwnerRejection(ctx, req) {
 }
 
 /** Answer a rejected browser request without exposing admission details. */
-export function rejectBrowserRequest(ctx, req, res) {
-  const status = browserOwnerRejection(ctx, req);
+export function rejectBrowserRequest(ctx, req, res, peer) {
+  const status = browserOwnerRejection(ctx, req, peer);
   if (status === undefined) return false;
   const [code, message] = status === 401 ? ['unauthorized', 'Open this panel in an authenticated DSH browser.']
     : status === 403 ? ['forbidden', 'This operation requires the local DSH browser owner.']

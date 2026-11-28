@@ -54,8 +54,8 @@ export async function status(credentials) {
 /** Build the exact routes this bridge serves. */
 export function buildOpenCloudRoutes(ctx) {
   const credentials = () => ctx.get('credentials');
-  const post = handler => async (req, res) => {
-    if (rejectBrowserRequest(ctx, req, res)) return;
+  const post = handler => async (req, res, peer) => {
+    if (rejectBrowserRequest(ctx, req, res, peer)) return;
     if (req.method !== 'POST') { writeJson(res, 405, { ok: false, code: 'method-not-allowed', message: 'POST required' }); return; }
     if (req.headers['content-type']?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
       writeJson(res, 415, { ok: false, code: 'unsupported-media-type', message: 'JSON required' });
@@ -133,7 +133,7 @@ export function mountOpenCloudBridge(ctx) {
     const disposers = [];
     for (const route of buildOpenCloudRoutes(ctx)) {
       try {
-        disposers.push(server.register({ kind: route.kind, path: route.path, handler: route.handler }));
+        disposers.push(server.register({ kind: route.kind, path: route.path, handler: route.handler, auth: 'required' }));
       } catch (error) {
         console.warn(`[roblox-open-cloud] bridge route ${route.path} unavailable: ${error?.message ?? error}`);
       }

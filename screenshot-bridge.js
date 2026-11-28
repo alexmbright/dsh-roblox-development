@@ -42,8 +42,8 @@ export async function treeCaptures(ctx, sessionId, signal) {
 
 /** Build the bridge routes. */
 export function buildScreenshotRoutes(ctx) {
-  const guard = handler => async (req, res) => {
-    if (rejectBrowserRequest(ctx, req, res)) return;
+  const guard = handler => async (req, res, peer) => {
+    if (rejectBrowserRequest(ctx, req, res, peer)) return;
     try {
       await handler(req, res);
     } catch (error) {
@@ -97,7 +97,7 @@ export function mountScreenshotBridge(ctx) {
     const disposers = [];
     for (const route of buildScreenshotRoutes(ctx)) {
       try {
-        disposers.push(server.register({ kind: route.kind, path: route.path, handler: route.handler }));
+        disposers.push(server.register({ kind: route.kind, path: route.path, handler: route.handler, auth: 'required' }));
       } catch (error) {
         console.warn(`[roblox-screenshots] bridge route ${route.path} unavailable: ${error?.message ?? error}`);
       }
