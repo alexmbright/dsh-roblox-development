@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { accessSync } from 'node:fs';
-import { createStudioToolSearch, deferredTools } from './studio-tool-search.js';
+import { createStudioToolSearch, deferredTools, mountAgentTools, supportsAgentTools } from './studio-tool-search.js';
 
 export const NAMES = Object.freeze({
   apiKey: 'ROBLOX_OPEN_CLOUD_API_KEY',
@@ -29,6 +29,15 @@ export function studioArgs(profileDir, bundleUrl = import.meta.url) {
   throw new Error(`${packageName} is missing; reinstall Roblox development with its dependencies.`);
 }
 
+/** Import a host module that older DSH releases may not ship; undefined when it is missing. */
+async function importOptional(loader, specifier) {
+  try {
+    return (await loader.import(specifier)) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** rc.5's MCP resolver accepts an empty string, but parks the whole connection on undefined. */
 function optionalCredentials(ctx, getHostProvider) {
   ctx.provide('credentials', {
@@ -51,6 +60,12 @@ export async function apply(ctx, config = {}) {
   const scoped = search === undefined ? ctx.isolate('credentials') : ctx.isolate('credentials').isolate('tools');
   await scoped.plugin(optionalCredentials, () => ctx.get('credentials')).await();
   if (search !== undefined) {
+    // DSH 0.2.3-alpha.3 removed register(tool, { when }); it offers per-agent registries instead.
+    // Earlier hosts lack AgentToolRegistry and keep the `when` path.
+    const pipeline = await importOptional(loader, '@deepseek-ai/dsh-tools/pipeline');
+    if (supportsAgentTools(pipeline, ctx.tools)) {
+      mountAgentTools(ctx, { state: search, AgentToolRegistry: pipeline.AgentToolRegistry });
+    }
     await scoped.plugin(deferredTools, { host: () => ctx.tools, state: search }).await();
     ctx.tools.register(search.definition);
   }

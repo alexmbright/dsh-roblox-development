@@ -74,7 +74,9 @@ test('a shadowing project skill does not satisfy the gate and the denial says wh
   const session = lead([...skillLoad(WORKFLOW_SKILL), ...skillLoad('roblox-networking', { dir: '/project/.agents/skills/roblox-networking' })]);
   const denial = guard(call(session, 'edit'));
   assert.equal(denial.info.code, 'SKILLS_LEAD_NOT_GROUNDED');
-  assert.match(denial.reason, /roblox-networking from \/project\/\.agents\/skills\/roblox-networking came from a project or user skill copy whose content differs/);
+  // The policy resolves the directory, so on Windows it reads C:\project\... .
+  const copyDir = path.resolve('/project/.agents/skills/roblox-networking');
+  assert.ok(denial.reason.includes(`roblox-networking from ${copyDir} came from a project or user skill copy whose content differs`), denial.reason);
   assert.match(denial.reason, /Report this version mismatch to the user/);
   assert.doesNotMatch(denial.reason, /rename or remove that copy|move (?:it|that|the copy)|delete (?:it|that|the copy)/i);
 });
