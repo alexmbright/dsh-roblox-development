@@ -523,7 +523,7 @@ export function apply(ctx, config) {
   let brain;
   let evidence;
   try {
-    brain = loadBrain();
+    brain = loadBrain(undefined, { acceptProjectCopies: config?.acceptProjectCopies });
     evidence = createEvidenceStore({ brain, ctx });
     skillGuard = createSkillGuard({
       brain,

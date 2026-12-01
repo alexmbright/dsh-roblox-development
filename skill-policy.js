@@ -14,12 +14,15 @@
  * - Acceptance gate: `update_goal` `complete` is refused while any descendant worker is missing a
  *   required skill or its evidence cannot be read; `roblox_skill_audit` reports the evidence.
  *
- * A skill counts as loaded only when a successful `skill` result (or a direct `/skill` invocation)
- * shows it was served from this bundle's pinned directory. A same-name project or user skill that
- * shadows the pin does not count.
+ * A skill counts as loaded when a successful `skill` result (or a direct `/skill` invocation) shows
+ * it was served from this bundle's pinned directory, or from a same-name project or user copy whose
+ * files match the pinned skill after CRLF->LF normalization (dotfiles ignored). A copy that differs
+ * (another brain version) counts only when the profile setting `acceptProjectCopies` is `any`; it
+ * is then reported in `roblox_skill_audit` with `matchesPin: false`. The policy never asks agents
+ * to move, rename or delete user skill folders: other harnesses use them.
  * @module @alexturbo/dsh-roblox-development/skill-policy
  */
-import { readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { captureId, isSuspicious, STORED_MARKER } from './screenshots.js';
@@ -31,6 +34,39 @@ export const DISPATCH_TOOL = 'subagent';
 export const MESSAGE_TOOL = 'send_message';
 export const GOAL_TOOL = 'update_goal';
 const DENY_NAME = 'roblox-skill-guard';
+
+/**
+ * roblox-brain v2 names that v3 renamed or merged, mapped to the v3 skill that now holds them, so a
+ * contract or a load that uses an old name still resolves. An alias applies only when its target is
+ * in the pinned brain.
+ */
+export const SKILL_ALIASES = Object.freeze({
+  'roblox-gui': 'roblox-ui',
+  'roblox-gui-components': 'roblox-ui',
+  'roblox-luau-core': 'roblox-luau',
+  'roblox-luau-patterns': 'roblox-luau',
+  'roblox-luau-types': 'roblox-luau',
+  'roblox-server-data': 'roblox-data',
+  'roblox-lighting': 'roblox-building',
+  'roblox-growth-design': 'roblox-growth',
+  'roblox-liveops': 'roblox-growth',
+  'roblox-localization': 'roblox-text',
+  'roblox-text-chat': 'roblox-text',
+  'roblox-testing': 'roblox-debugging',
+});
+/** v2 skills that v3 removed without a successor; a contract may name them, and they are ignored. */
+export const RETIRED_SKILLS = Object.freeze(['roblox-collaboration-mode', 'roblox-game-design', 'roblox-player-psychology']);
+/** Values of the `acceptProjectCopies` setting. */
+export const COPY_MODES = Object.freeze(['identical', 'any']);
+export const normalizeCopyMode = value => (value === 'any' ? 'any' : 'identical');
+
+/** The pinned skill name for `name`: itself when pinned, else its v3 alias when that is pinned. */
+export function canonicalSkill(name, brain) {
+  if (typeof name !== 'string') return name;
+  if (brain?.dirs?.has(name)) return name;
+  const alias = SKILL_ALIASES[name];
+  return alias !== undefined && brain?.dirs?.has(alias) ? alias : name;
+}
 const CONTRACT_LINE = /^[ \t>*_-]*Required skills:/im;
 
 const realpath = dir => {
@@ -44,9 +80,10 @@ const realpath = dir => {
 /**
  * Read the pinned brain revision and the exact directories the pinned skills are served from.
  * @param root - bundle root URL (defaults to beside this module).
- * @returns commit, roblox-brain skill names, and name -> pinned directory (brain + workflow).
+ * @param options.acceptProjectCopies - `identical` (default) or `any`; see {@link classifySkillLoad}.
+ * @returns commit, roblox-brain skill names, name -> pinned directory (brain + workflow), copy mode.
  */
-export function loadBrain(root = new URL('./', import.meta.url)) {
+export function loadBrain(root = new URL('./', import.meta.url), { acceptProjectCopies } = {}) {
   const bundle = fileURLToPath(root);
   const provenance = JSON.parse(readFileSync(path.join(bundle, 'vendor/roblox-brain/provenance.json'), 'utf8'));
   if (typeof provenance.commit !== 'string' || !/^[0-9a-f]{40}$/.test(provenance.commit)) {
@@ -64,7 +101,7 @@ export function loadBrain(root = new URL('./', import.meta.url)) {
   }
   if (skills.size === 0) throw new Error('vendor/roblox-brain contains no skills');
   dirs.set(WORKFLOW_SKILL, realpath(path.join(bundle, 'skills', WORKFLOW_SKILL)));
-  return { commit: provenance.commit, skills, dirs };
+  return { commit: provenance.commit, skills, dirs, copyMode: normalizeCopyMode(acceptProjectCopies) };
 }
 
 const isSubagent = session => session?.header?.origin === 'subagent';
@@ -173,16 +210,89 @@ function samePinnedDir(reported, pinned) {
   return realpathCache.get(normal) === pinned;
 }
 
+/** Non-hidden files under `dir`, as sorted relative paths with `/` separators. */
+function skillFiles(dir, prefix = '') {
+  const out = [];
+  for (const entry of readdirSync(path.join(dir, prefix), { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    const rel = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
+    let isDir = entry.isDirectory();
+    if (entry.isSymbolicLink()) isDir = statSync(path.join(dir, rel)).isDirectory();
+    if (isDir) out.push(...skillFiles(dir, rel));
+    else out.push(rel);
+  }
+  return out.sort();
+}
+const normalizeText = buffer => buffer.toString('utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+
+const contentCache = new Map();
 /**
- * Verify that rendered skill content was served from this bundle's pinned directory.
+ * Whether two skill directories hold the same non-hidden files with the same text after line
+ * ending normalization. Cached per (served, pinned) pair; unreadable copies are not identical.
+ */
+export function sameSkillContent(served, pinned) {
+  if (typeof served !== 'string' || served === '' || typeof pinned !== 'string') return false;
+  const key = `${path.resolve(served)}\0${pinned}`;
+  if (contentCache.has(key)) return contentCache.get(key);
+  let same = false;
+  try {
+    const a = skillFiles(served);
+    const b = skillFiles(pinned);
+    same = a.length > 0 && a.length === b.length && a.every((name, index) => name === b[index])
+      && a.every(name => normalizeText(readFileSync(path.join(served, name)))
+        === normalizeText(readFileSync(path.join(pinned, name))));
+  } catch {
+    same = false;
+  }
+  contentCache.set(key, same);
+  return same;
+}
+/** @internal test seam: forget cached content comparisons. */
+export const clearSkillContentCache = () => contentCache.clear();
+
+/** The brain commit an installer recorded in the copy's `.setup-managed.json`, if any. */
+function copyCommit(dir) {
+  try {
+    const commit = JSON.parse(readFileSync(path.join(dir, '.setup-managed.json'), 'utf8'))?.commit;
+    return typeof commit === 'string' && /^[0-9a-f]{7,40}$/i.test(commit) ? commit.toLowerCase() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Classify rendered skill content by where it was served from.
+ * - `pinned`: this bundle's vendored directory.
+ * - `identical`: a same-name copy elsewhere whose files equal the pinned skill (CRLF-insensitive).
+ * - `different`: any other copy, including an old v2 name that aliases a v3 skill.
+ * @param text - rendered `<skill_content>` text.
+ * @param expectedName - the name the caller asked for; must match the rendered name.
+ * @returns `{ name, loadedAs, status, servedFrom, commit? }` with `name` the pinned (v3) skill, or
+ *   undefined when the content is not a roblox-brain or workflow skill.
+ */
+export function classifySkillLoad(text, brain, expectedName) {
+  const loadedAs = /<skill_content name="([^"]+)">/.exec(text ?? '')?.[1];
+  if (loadedAs === undefined || (expectedName !== undefined && loadedAs !== expectedName)) return undefined;
+  const name = canonicalSkill(loadedAs, brain);
+  const pinned = brain.dirs.get(name);
+  if (pinned === undefined) return undefined;
+  const base = /^Base directory for this skill: (.+)$/m.exec(text)?.[1]
+    ?.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&').trim();
+  if (loadedAs === name && samePinnedDir(base, pinned)) return { name, loadedAs, status: 'pinned', servedFrom: pinned };
+  const servedFrom = typeof base === 'string' && base !== '' ? path.resolve(base) : '';
+  const commit = servedFrom === '' ? undefined : copyCommit(servedFrom);
+  const status = loadedAs === name && sameSkillContent(servedFrom, pinned) ? 'identical' : 'different';
+  return { name, loadedAs, status, servedFrom, ...(commit === undefined ? {} : { commit }) };
+}
+
+/**
+ * Verify that rendered skill content counts as the pinned skill: served from the pinned directory
+ * or from a content-identical copy.
  * @returns the verified skill name, or undefined.
  */
 export function pinnedSkillFrom(text, brain, expectedName) {
-  const name = /<skill_content name="([^"]+)">/.exec(text ?? '')?.[1];
-  if (name === undefined || (expectedName !== undefined && name !== expectedName)) return undefined;
-  const base = /^Base directory for this skill: (.+)$/m.exec(text)?.[1]
-    ?.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
-  return samePinnedDir(base, brain.dirs.get(name)) ? name : undefined;
+  const load = classifySkillLoad(text, brain, expectedName);
+  return load !== undefined && load.status !== 'different' ? load.name : undefined;
 }
 
 /** Tool name without the `mcp__<server>__` prefix, so both Studio backends match. */
@@ -247,6 +357,7 @@ function freshState() {
     assets: { searches: [], thumbnails: new Set(), details: new Set(), changes: [] },
     loaded: new Set(),
     shadowed: new Set(),
+    copies: new Map(),
     contracts: [],
     dispatches: 0,
     sawAssignment: false,
@@ -275,9 +386,8 @@ function foldEvent(state, event, session, brain) {
         const name = state.pendingSkill.get(callId);
         state.pendingSkill.delete(callId);
         if (!ok) return;
-        if (!brain.dirs.has(name)) return;
-        if (pinnedSkillFrom(textOf(data.message.content), brain, name) === name) state.loaded.add(name);
-        else state.shadowed.add(name);
+        if (!brain.dirs.has(canonicalSkill(name, brain))) return;
+        foldSkillLoad(state, classifySkillLoad(textOf(data.message.content), brain, name), canonicalSkill(name, brain), brain);
       } else if (state.pendingDispatch.has(callId)) {
         const { args, time } = state.pendingDispatch.get(callId);
         state.pendingDispatch.delete(callId);
@@ -300,9 +410,8 @@ function foldEvent(state, event, session, brain) {
     case 'user/message': {
       const source = data?.source;
       const text = textOf(data?.content);
-      if (source?.kind === 'skill-invocation' && typeof source.name === 'string' && brain.dirs.has(source.name)) {
-        if (pinnedSkillFrom(text, brain, source.name) === source.name) state.loaded.add(source.name);
-        else state.shadowed.add(source.name);
+      if (source?.kind === 'skill-invocation' && typeof source.name === 'string' && brain.dirs.has(canonicalSkill(source.name, brain))) {
+        foldSkillLoad(state, classifySkillLoad(text, brain, source.name), canonicalSkill(source.name, brain), brain);
         return;
       }
       const fromParent = source?.kind === 'agent-message'
@@ -319,6 +428,32 @@ function foldEvent(state, event, session, brain) {
     }
     default:
   }
+}
+
+/**
+ * Record one successful skill load. Pinned and identical copies count; a differing copy counts only
+ * in `any` mode and is otherwise shadowed. Every non-pinned copy is kept for the audit.
+ */
+function foldSkillLoad(state, load, fallbackName, brain) {
+  if (load === undefined) {
+    // Rendered content without a recognizable skill header: never evidence of the pin.
+    if (!state.loaded.has(fallbackName)) state.shadowed.add(fallbackName);
+    return;
+  }
+  const { name, status } = load;
+  if (status !== 'pinned') {
+    state.copies.set(name, {
+      name, servedFrom: load.servedFrom, matchesPin: status === 'identical',
+      ...(load.loadedAs !== name ? { loadedAs: load.loadedAs } : {}),
+      ...(load.commit === undefined ? {} : { commit: load.commit }),
+    });
+  }
+  if (status === 'different' && brain.copyMode !== 'any') {
+    if (!state.loaded.has(name)) state.shadowed.add(name);
+    return;
+  }
+  state.loaded.add(name);
+  state.shadowed.delete(name);
 }
 
 /**
@@ -467,7 +602,10 @@ export function activeContract(state, brain) {
     declared = true;
     readOnly = contract.none;
     noneReason = contract.none ? contract.noneReason : undefined;
-    for (const name of contract.skills) if (brain.dirs.has(name)) required.add(name);
+    for (const name of contract.skills) {
+      const pinned = canonicalSkill(name, brain);
+      if (brain.dirs.has(pinned)) required.add(pinned);
+    }
   }
   return { required: [...required], readOnly, revision, declared, noneReason };
 }
@@ -492,6 +630,7 @@ export function auditSession(session, brain) {
     required: contract.required,
     loaded: [...state.loaded].sort(),
     shadowed: [...state.shadowed].sort(),
+    copies: [...state.copies.values()].sort((a, b) => a.name.localeCompare(b.name)).map(copy => ({ ...copy })),
     missing: contract.required.filter(name => !state.loaded.has(name)),
     assets: assetEvidence(state),
   };
@@ -513,10 +652,20 @@ export function assetEvidence(state) {
 /* Decisions                                                                                    */
 /* ------------------------------------------------------------------------------------------- */
 
-const shadowNote = state => (state.shadowed.size > 0
-  ? ` Note: ${[...state.shadowed].join(', ')} loaded from a non-pinned copy (a project or user skill with the same name), `
-    + 'which does not count; rename or remove that copy so the pinned bundle skill is served.'
-  : '');
+const shadowNote = state => {
+  if (state.shadowed.size === 0) return '';
+  const where = [...state.shadowed].map(name => {
+    const copy = state.copies.get(name);
+    if (copy === undefined) return name;
+    const from = copy.servedFrom ? ` from ${copy.servedFrom}` : '';
+    const commit = copy.commit ? `, brain ${copy.commit.slice(0, 8)}` : '';
+    return `${copy.loadedAs ?? name}${from}${commit}`;
+  });
+  return ` Note: ${where.join('; ')} came from a project or user skill copy whose content differs from the pinned `
+    + `roblox-brain ${state.brain?.commit?.slice(0, 8) ?? ''} skill, so it does not count. Report this version mismatch to the user `
+    + 'and ask how to proceed. Do not move, rename, delete or edit any skill folder, and do not change Roblox settings yourself; '
+    + 'other tools use those folders. (The user can accept differing copies with the "acceptProjectCopies": "any" setting.)';
+};
 
 /** Lead may not act substantively before grounding in the workflow and a domain skill. */
 export function leadGroundingDenial(state, brain, toolName) {
@@ -548,12 +697,14 @@ export function contractDenial(prompt, state, brain, { followUp = false } = {}) 
   } else if (parsed.skills.length === 0) {
     problems.push('"Required skills:" lists no skills');
   } else {
-    const unknown = parsed.skills.filter(name => !brain.dirs.has(name));
+    const retired = parsed.skills.filter(name => RETIRED_SKILLS.includes(name) && !brain.dirs.has(name));
+    const named = [...new Set(parsed.skills.filter(name => !retired.includes(name)).map(name => canonicalSkill(name, brain)))];
+    const unknown = named.filter(name => !brain.dirs.has(name));
     if (unknown.length > 0) problems.push(`unknown skills: ${unknown.join(', ')} (use exact roblox-brain names)`);
-    if (unknown.length === 0 && !parsed.skills.some(name => brain.skills.has(name))) {
-      problems.push('name at least one roblox-brain domain skill');
+    if (unknown.length === 0 && !named.some(name => brain.skills.has(name))) {
+      problems.push(`name at least one roblox-brain domain skill${retired.length > 0 ? ` (${retired.join(', ')} no longer exist in roblox-brain v3)` : ''}`);
     }
-    const unloaded = parsed.skills.filter(name => brain.dirs.has(name) && !state.loaded.has(name));
+    const unloaded = named.filter(name => brain.dirs.has(name) && !state.loaded.has(name));
     if (unloaded.length > 0) problems.push(`you have not loaded ${unloaded.join(', ')} yourself; load them before assigning them`);
   }
   if (!parsed.report) problems.push('add a "Report:" line requiring loaded skills and applied checks');
@@ -866,7 +1017,8 @@ export function registerAuditTool(ctx, brain, evidence) {
     name: 'roblox_skill_audit',
     description: 'Audit your Roblox workers from their session logs: the brain revision each was given, the roblox-brain '
       + 'skills its contract requires, the pinned skills it actually loaded, any loaded from a non-pinned copy, and any '
-      + 'missing. Call before accepting worker or reviewer output and compare with the worker\'s reported loaded skills '
+      + 'missing. `copies` lists skills served from a project or user copy: matchesPin false is a version mismatch to report '
+      + 'to the user (never move or delete their skill folders). Call before accepting worker or reviewer output and compare with the worker\'s reported loaded skills '
       + 'and applied checks.',
     parameters: { type: 'object', additionalProperties: false, properties: {} },
     output: {
@@ -875,6 +1027,7 @@ export function registerAuditTool(ctx, brain, evidence) {
         additionalProperties: false,
         properties: {
           pinnedRevision: { type: 'string' },
+          acceptProjectCopies: { type: 'string', enum: [...COPY_MODES] },
           workers: {
             type: 'array',
             items: {
@@ -894,6 +1047,17 @@ export function registerAuditTool(ctx, brain, evidence) {
                 required: list,
                 loaded: list,
                 shadowed: list,
+                copies: {
+                  type: 'array',
+                  items: {
+                    type: 'object', additionalProperties: false,
+                    properties: {
+                      name: { type: 'string' }, loadedAs: { type: 'string' }, servedFrom: { type: 'string' },
+                      matchesPin: { type: 'boolean' }, commit: { type: 'string' },
+                    },
+                    required: ['name', 'servedFrom', 'matchesPin'],
+                  },
+                },
                 missing: list,
                 assets: {
                   type: 'object',
@@ -921,7 +1085,7 @@ export function registerAuditTool(ctx, brain, evidence) {
               },
               required: ['id', 'name', 'parent', 'state', 'evidence', 'revision', 'revisionPinned', 'contractValid',
                 'contractProblems', 'readOnly',
-                'required', 'loaded', 'shadowed', 'missing', 'assets'],
+                'required', 'loaded', 'shadowed', 'copies', 'missing', 'assets'],
             },
           },
         },
@@ -939,10 +1103,11 @@ export function registerAuditTool(ctx, brain, evidence) {
         if (records.length === 0) throw new Error(`worker catalog unavailable: ${error?.message ?? error}`);
       }
       const empty = { revision: '', revisionPinned: false, contractValid: false, contractProblems: [], readOnly: false,
-        required: [], loaded: [], shadowed: [], missing: [],
+        required: [], loaded: [], shadowed: [], copies: [], missing: [],
         assets: { searches: [], thumbnails: [], details: [], changes: [], screenshots: 0, screenshotEvidence: [] } };
       return {
         pinnedRevision: brain.commit,
+        acceptProjectCopies: brain.copyMode ?? 'identical',
         workers: records.map(record => ({
           id: String(record.id),
           name: record.name,

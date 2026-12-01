@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   loadBrain, loadedSkills, parseAssignment, createSkillGuard, createEvidenceStore, registerAuditTool,
-  isSkillGated, sessionState, WORKFLOW_SKILL,
+  isSkillGated, sessionState, WORKFLOW_SKILL, canonicalSkill, classifySkillLoad, sameSkillContent, auditSession,
+  SKILL_ALIASES, RETIRED_SKILLS, clearSkillContentCache,
 } from '../skill-policy.js';
 
 const brain = loadBrain();
@@ -74,7 +75,9 @@ test('a shadowing project skill does not satisfy the gate and the denial says wh
   const session = lead([...skillLoad(WORKFLOW_SKILL), ...skillLoad('roblox-networking', { dir: '/project/.agents/skills/roblox-networking' })]);
   const denial = guard(call(session, 'edit'));
   assert.equal(denial.info.code, 'SKILLS_LEAD_NOT_GROUNDED');
-  assert.match(denial.reason, /roblox-networking loaded from a non-pinned copy/);
+  assert.match(denial.reason, /roblox-networking from \/project\/\.agents\/skills\/roblox-networking came from a project or user skill copy whose content differs/);
+  assert.match(denial.reason, /Report this version mismatch to the user/);
+  assert.doesNotMatch(denial.reason, /rename or remove that copy|move (?:it|that|the copy)|delete (?:it|that|the copy)/i);
 });
 
 test('evidence is folded incrementally rather than rescanning the log', () => {
@@ -433,4 +436,126 @@ test('an older evidence read resolving late cannot overwrite newer settlement ev
   const denial = guard(call(groundedLead(...dispatched()), 'update_goal', { action: 'complete' }));
   assert.equal(denial?.info.code, 'SKILLS_UNVERIFIED_WORK');
   assert.match(denial.reason, /impl missing roblox-networking/);
+});
+
+
+/* ------------------------------------------------------------------------------------------- */
+/* Project and user skill copies                                                                */
+/* ------------------------------------------------------------------------------------------- */
+
+/** Copy a pinned skill into a fresh project folder, CRLF line endings plus an installer dotfile. */
+function projectCopy(name, { edit, extra, commit = SHA } = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), 'project-skills-'));
+  const dir = path.join(root, '.claude', 'skills', name);
+  mkdirSync(dir, { recursive: true });
+  for (const file of readdirSync(brain.dirs.get(name))) {
+    let text = readFileSync(path.join(brain.dirs.get(name), file), 'utf8').replace(/\r?\n/g, '\r\n');
+    if (edit !== undefined && file === 'SKILL.md') text = edit(text);
+    writeFileSync(path.join(dir, file), text);
+  }
+  writeFileSync(path.join(dir, '.setup-managed.json'), JSON.stringify({ source: 'roblox-brain', commit }));
+  if (extra !== undefined) writeFileSync(path.join(dir, extra), 'extra\n');
+  return dir;
+}
+const identityBrain = mode => loadBrain(undefined, { acceptProjectCopies: mode });
+
+test('a skill served from the vendored directory is pinned', () => {
+  const load = classifySkillLoad(rendered('roblox-data', brain.dirs.get('roblox-data')), brain, 'roblox-data');
+  assert.equal(load.status, 'pinned');
+  assert.deepEqual([...loadedSkills(lead(skillLoad('roblox-data')), brain)], ['roblox-data']);
+});
+
+test('a project copy with the same text and CRLF line endings counts as loaded, not shadowed', () => {
+  const dir = projectCopy('roblox-networking');
+  const session = lead([...skillLoad(WORKFLOW_SKILL), ...skillLoad('roblox-networking', { dir })]);
+  const state = sessionState(session, brain);
+  assert.deepEqual([...state.loaded].sort(), ['roblox-networking', WORKFLOW_SKILL].sort());
+  assert.deepEqual([...state.shadowed], []);
+  assert.equal(guardOf()(call(session, 'edit')), undefined);
+  const audit = auditSession(session, brain);
+  assert.deepEqual(audit.copies, [{ name: 'roblox-networking', servedFrom: path.resolve(dir), matchesPin: true, commit: SHA }]);
+});
+
+test('a copy with one changed line is denied in identical mode without suggesting folder changes', () => {
+  const dir = projectCopy('roblox-networking', { edit: text => text.replace(/\r\n/, '\r\nAn older line.\r\n'), commit: 'ceee4aaa5004502e2a51d78b3c33bba44d84742b' });
+  const strict = identityBrain('identical');
+  const session = lead([...skillLoad(WORKFLOW_SKILL), ...skillLoad('roblox-networking', { dir })]);
+  const denial = createSkillGuard({ brain: strict, log: () => {} })(call(session, 'subagent', { prompt: goodPrompt('roblox-networking') }));
+  assert.equal(denial.info.code, 'SKILLS_LEAD_NOT_GROUNDED');
+  assert.match(denial.reason, /brain ceee4aaa/);
+  assert.match(denial.reason, /Report this version mismatch to the user/);
+  assert.match(denial.reason, /Do not move, rename, delete or edit any skill folder/);
+  assert.doesNotMatch(denial.reason, /rename or remove that copy/);
+  const audit = auditSession(session, strict);
+  assert.deepEqual(audit.shadowed, ['roblox-networking']);
+  assert.equal(audit.copies[0].matchesPin, false);
+  assert.equal(audit.copies[0].commit, 'ceee4aaa5004502e2a51d78b3c33bba44d84742b');
+});
+
+test('a differing copy counts in any mode and the audit warns with matchesPin false', () => {
+  const dir = projectCopy('roblox-networking', { edit: text => `${text}\r\nA newer line.\r\n` });
+  const lenient = identityBrain('any');
+  const session = lead([...skillLoad(WORKFLOW_SKILL), ...skillLoad('roblox-networking', { dir })]);
+  assert.equal(createSkillGuard({ brain: lenient, log: () => {} })(call(session, 'subagent', { prompt: goodPrompt('roblox-networking') })), undefined);
+  const audit = auditSession(session, lenient);
+  assert.deepEqual(audit.loaded, [WORKFLOW_SKILL, 'roblox-networking'].sort());
+  assert.deepEqual(audit.shadowed, []);
+  assert.deepEqual(audit.copies, [{ name: 'roblox-networking', servedFrom: path.resolve(dir), matchesPin: false, commit: SHA }]);
+});
+
+test('an extra or missing file makes a copy not identical; dotfiles are ignored', () => {
+  assert.equal(sameSkillContent(projectCopy('roblox-audio'), brain.dirs.get('roblox-audio')), true);
+  assert.equal(sameSkillContent(projectCopy('roblox-audio', { extra: 'notes.md' }), brain.dirs.get('roblox-audio')), false);
+  assert.equal(sameSkillContent(projectCopy('roblox-audio', { extra: '.local-notes' }), brain.dirs.get('roblox-audio')), true);
+  const pinned = mkdtempSync(path.join(tmpdir(), 'pinned-'));
+  writeFileSync(path.join(pinned, 'SKILL.md'), 'a\n');
+  mkdirSync(path.join(pinned, 'references'));
+  writeFileSync(path.join(pinned, 'references', 'extra.md'), 'b\n');
+  const served = mkdtempSync(path.join(tmpdir(), 'served-'));
+  writeFileSync(path.join(served, 'SKILL.md'), 'a\r\n');
+  assert.equal(sameSkillContent(served, pinned), false);
+  mkdirSync(path.join(served, 'references'));
+  writeFileSync(path.join(served, 'references', 'extra.md'), 'b\r\n');
+  // Results are cached per (served, pinned) pair for the process lifetime.
+  assert.equal(sameSkillContent(served, pinned), false);
+  clearSkillContentCache();
+  assert.equal(sameSkillContent(served, pinned), true);
+  assert.equal(sameSkillContent(path.join(tmpdir(), 'missing-skill-dir'), pinned), false);
+});
+
+test('v3 names and their v2 aliases both satisfy a Required skills contract', () => {
+  assert.equal(canonicalSkill('roblox-gui', brain), 'roblox-ui');
+  assert.equal(canonicalSkill('roblox-luau-types', brain), 'roblox-luau');
+  for (const target of new Set(Object.values(SKILL_ALIASES))) assert.ok(brain.skills.has(target), target);
+  const guard = guardOf();
+  const ready = groundedLead(...skillLoad('roblox-ui'), ...skillLoad('roblox-data'));
+  assert.equal(guard(call(ready, 'subagent', { prompt: goodPrompt('roblox-ui, roblox-luau') })), undefined);
+  assert.equal(guard(call(ready, 'subagent', { prompt: goodPrompt('roblox-gui, roblox-luau-core, roblox-luau-patterns and roblox-server-data') })), undefined);
+  const aliased = worker(goodPrompt('roblox-gui, roblox-luau-core'), skillLoad('roblox-ui'));
+  const denial = guard(call(aliased, 'edit'));
+  assert.equal(denial.info.code, 'SKILLS_WORKER_NOT_LOADED');
+  assert.match(denial.reason, /Missing: roblox-luau\b/);
+  assert.equal(guard(call(worker(goodPrompt('roblox-gui'), skillLoad('roblox-ui')), 'edit')), undefined);
+});
+
+test('retired v2 skills are ignored but cannot be a whole contract', () => {
+  const guard = guardOf();
+  const ready = groundedLead();
+  assert.equal(guard(call(ready, 'subagent', { prompt: goodPrompt('roblox-luau, roblox-collaboration-mode') })), undefined);
+  const denial = guard(call(ready, 'subagent', { prompt: goodPrompt(RETIRED_SKILLS.join(', ')) }));
+  assert.equal(denial.info.code, 'SKILLS_ASSIGNMENT_INCOMPLETE');
+  assert.match(denial.reason, /no longer exist in roblox-brain v3/);
+});
+
+test('an old-name project copy resolves to its v3 skill only in any mode', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'v2-copy-'));
+  const dir = path.join(root, 'roblox-gui');
+  mkdirSync(dir);
+  writeFileSync(path.join(dir, 'SKILL.md'), '---\nname: roblox-gui\n---\n');
+  const events = [...skillLoad(WORKFLOW_SKILL), ...skillLoad('roblox-gui', { dir })];
+  const strict = sessionState(lead(events), identityBrain('identical'));
+  assert.deepEqual([...strict.shadowed], ['roblox-ui']);
+  const lenient = auditSession(lead(events), identityBrain('any'));
+  assert.ok(lenient.loaded.includes('roblox-ui'));
+  assert.deepEqual(lenient.copies, [{ name: 'roblox-ui', loadedAs: 'roblox-gui', servedFrom: path.resolve(dir), matchesPin: false }]);
 });
