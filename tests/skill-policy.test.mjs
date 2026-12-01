@@ -5,8 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   loadBrain, loadedSkills, parseAssignment, createSkillGuard, createEvidenceStore, registerAuditTool,
-  isSkillGated, sessionState, WORKFLOW_SKILL, canonicalSkill, classifySkillLoad, sameSkillContent, auditSession,
-  SKILL_ALIASES, RETIRED_SKILLS, clearSkillContentCache,
+  isSkillGated, sessionState, WORKFLOW_SKILL, classifySkillLoad, sameSkillContent, auditSession, clearSkillContentCache,
 } from '../skill-policy.js';
 
 const brain = loadBrain();
@@ -523,39 +522,21 @@ test('an extra or missing file makes a copy not identical; dotfiles are ignored'
   assert.equal(sameSkillContent(path.join(tmpdir(), 'missing-skill-dir'), pinned), false);
 });
 
-test('v3 names and their v2 aliases both satisfy a Required skills contract', () => {
-  assert.equal(canonicalSkill('roblox-gui', brain), 'roblox-ui');
-  assert.equal(canonicalSkill('roblox-luau-types', brain), 'roblox-luau');
-  for (const target of new Set(Object.values(SKILL_ALIASES))) assert.ok(brain.skills.has(target), target);
+test('a skill name the pinned brain lacks is refused with the current pinned names', () => {
   const guard = guardOf();
-  const ready = groundedLead(...skillLoad('roblox-ui'), ...skillLoad('roblox-data'));
-  assert.equal(guard(call(ready, 'subagent', { prompt: goodPrompt('roblox-ui, roblox-luau') })), undefined);
-  assert.equal(guard(call(ready, 'subagent', { prompt: goodPrompt('roblox-gui, roblox-luau-core, roblox-luau-patterns and roblox-server-data') })), undefined);
-  const aliased = worker(goodPrompt('roblox-gui, roblox-luau-core'), skillLoad('roblox-ui'));
-  const denial = guard(call(aliased, 'edit'));
-  assert.equal(denial.info.code, 'SKILLS_WORKER_NOT_LOADED');
-  assert.match(denial.reason, /Missing: roblox-luau\b/);
-  assert.equal(guard(call(worker(goodPrompt('roblox-gui'), skillLoad('roblox-ui')), 'edit')), undefined);
-});
-
-test('retired v2 skills are ignored but cannot be a whole contract', () => {
-  const guard = guardOf();
-  const ready = groundedLead();
-  assert.equal(guard(call(ready, 'subagent', { prompt: goodPrompt('roblox-luau, roblox-collaboration-mode') })), undefined);
-  const denial = guard(call(ready, 'subagent', { prompt: goodPrompt(RETIRED_SKILLS.join(', ')) }));
+  const denial = guard(call(groundedLead(), 'subagent', { prompt: goodPrompt('roblox-luau, roblox-not-a-skill') }));
   assert.equal(denial.info.code, 'SKILLS_ASSIGNMENT_INCOMPLETE');
-  assert.match(denial.reason, /no longer exist in roblox-brain v3/);
+  assert.match(denial.reason, /unknown skills: roblox-not-a-skill \(the pinned roblox-brain [0-9a-f]{8} has: /);
+  for (const name of brain.skills) assert.ok(denial.reason.includes(name), name);
 });
 
-test('an old-name project copy resolves to its v3 skill only in any mode', () => {
-  const root = mkdtempSync(path.join(tmpdir(), 'v2-copy-'));
-  const dir = path.join(root, 'roblox-gui');
+test('a project skill whose name the pin lacks is not tracked', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'other-copy-'));
+  const dir = path.join(root, 'roblox-not-a-skill');
   mkdirSync(dir);
-  writeFileSync(path.join(dir, 'SKILL.md'), '---\nname: roblox-gui\n---\n');
-  const events = [...skillLoad(WORKFLOW_SKILL), ...skillLoad('roblox-gui', { dir })];
-  const strict = sessionState(lead(events), identityBrain('identical'));
-  assert.deepEqual([...strict.shadowed], ['roblox-ui']);
-  const lenient = auditSession(lead(events), identityBrain('any'));
-  assert.ok(lenient.loaded.includes('roblox-ui'));
-  assert.deepEqual(lenient.copies, [{ name: 'roblox-ui', loadedAs: 'roblox-gui', servedFrom: path.resolve(dir), matchesPin: false }]);
+  writeFileSync(path.join(dir, 'SKILL.md'), '---\nname: roblox-not-a-skill\n---\n');
+  const state = sessionState(lead([...skillLoad(WORKFLOW_SKILL), ...skillLoad('roblox-not-a-skill', { dir })]), brain);
+  assert.deepEqual([...state.loaded], [WORKFLOW_SKILL]);
+  assert.deepEqual([...state.shadowed], []);
+  assert.deepEqual([...state.copies.values()], []);
 });
