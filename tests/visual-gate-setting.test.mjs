@@ -138,7 +138,7 @@ const call = (name, args, content, time = T0, turn = 1) => {
 const capture = time => call('mcp__robloxstudio__capture_screenshot', {}, [{ type: 'text', text: '{}' },
   { type: 'image', attachment: { attachmentId: `shot-${time}`, mediaType: 'image/png', bytes: 1, width: 1280, height: 720 } }], time);
 const IMPL = { provider: 'claude', model: 'claude-sonnet-5-5', reasoning_effort: 'high' };
-const UI_PROMPT = 'Rebuild the main menu UI in src/client/Menu.luau.\nBrain revision: x\nRequired skills: roblox-gui';
+const UI_PROMPT = 'Rebuild the main menu UI in src/client/Menu.luau.\nBrain revision: x\nRequired skills: roblox-ui';
 const dispatchImpl = (time = T0 + 10_000) => call('subagent', { prompt: UI_PROMPT, ...IMPL }, [{ type: 'text', text: 'started subagent impl-ui' }], time);
 
 const EXISTING_GATE = '# Visual gate: launch\nVerdict: FAIL\nReviewer: reviewer (visual/standard)\n';

@@ -38,19 +38,19 @@ const worker = (prompt, events = [], { id = 'w-1', parent = 'lead-1' } = {}) => 
   { id, header: { origin: 'subagent', parentSession: parent }, events: [userMessage(prompt), ...events] });
 const call = (session, name, args = {}) => ({ name, arguments: args, agent: { id: session.id, session } });
 
-const goodPrompt = (skills = 'roblox-luau-core, roblox-networking') => [
+const goodPrompt = (skills = 'roblox-luau, roblox-networking') => [
   'Implement the trade remote.',
   `Brain revision: ${SHA}`,
   `Required skills: ${skills}`,
   'Report: loaded skills, applied checks, evidence and unresolved findings.',
 ].join('\n');
-const grounded = () => [...skillLoad(WORKFLOW_SKILL), ...skillLoad('roblox-luau-core'), ...skillLoad('roblox-networking')];
+const grounded = () => [...skillLoad(WORKFLOW_SKILL), ...skillLoad('roblox-luau'), ...skillLoad('roblox-networking')];
 const groundedLead = (...extra) => lead([...grounded(), ...extra]);
 const guardOf = (options = {}) => createSkillGuard({ brain, log: () => {}, ...options });
 
 test('the pinned brain is read offline from the vendored snapshot, not bumped', () => {
-  assert.equal(SHA, 'ceee4aaa5004502e2a51d78b3c33bba44d84742b');
-  assert.equal(brain.skills.size, 29);
+  assert.equal(SHA, '22ea420a017d5f9543678b4c59659c110330f586');
+  assert.equal(brain.skills.size, 23);
   assert.ok(brain.dirs.get('roblox-networking').endsWith(path.join('vendor', 'roblox-brain', 'skills', 'core', 'roblox-networking')));
   assert.ok(brain.dirs.has(WORKFLOW_SKILL) && !brain.skills.has(WORKFLOW_SKILL));
 });
@@ -59,13 +59,13 @@ test('only successful loads from the pinned directory count', () => {
   const shadow = mkdtempSync(path.join(tmpdir(), 'shadow-'));
   mkdirSync(path.join(shadow, 'roblox-data'));
   const session = lead([
-    ...skillLoad('roblox-gui'),
+    ...skillLoad('roblox-ui'),
     ...skillLoad('roblox-audio', { error: true }),
     ...skillLoad('roblox-data', { dir: path.join(shadow, 'roblox-data') }),
     { type: 'tool/call', data: { name: 'skill', callId: 'bad', arguments: '{not json' } },
     userMessage(rendered('roblox-input', brain.dirs.get('roblox-input')), { kind: 'skill-invocation', name: 'roblox-input' }),
   ]);
-  assert.deepEqual([...loadedSkills(session, brain)].sort(), ['roblox-gui', 'roblox-input']);
+  assert.deepEqual([...loadedSkills(session, brain)].sort(), ['roblox-input', 'roblox-ui']);
   assert.deepEqual([...sessionState(session, brain).shadowed], ['roblox-data']);
 });
 
@@ -84,22 +84,22 @@ test('evidence is folded incrementally rather than rescanning the log', () => {
   const guard = guardOf();
   for (let i = 0; i < 10; i += 1) guard(call(session, 'edit'));
   assert.equal(reads, events.length, 'each event read once across ten gated calls');
-  events.push(...skillLoad('roblox-gui'));
+  events.push(...skillLoad('roblox-ui'));
   guard(call(session, 'edit'));
   assert.equal(reads, events.length);
 });
 
 test('parseAssignment handles documented list forms', () => {
   const forms = [
-    'roblox-gui, roblox-input',
-    'roblox-gui and roblox-input',
-    '[roblox-gui, roblox-input]',
-    '`roblox-gui`; `roblox-input`.',
+    'roblox-ui, roblox-input',
+    'roblox-ui and roblox-input',
+    '[roblox-ui, roblox-input]',
+    '`roblox-ui`; `roblox-input`.',
   ];
-  for (const form of forms) assert.deepEqual(parseAssignment(`Required skills: ${form}`).skills, ['roblox-gui', 'roblox-input'], form);
-  const bullets = parseAssignment('Required skills:\n- roblox-gui\n- roblox-input\nReport: loaded skills and applied checks');
-  assert.deepEqual(bullets.skills, ['roblox-gui', 'roblox-input']);
-  assert.deepEqual(parseAssignment('- **Required skills:** roblox-gui').skills, ['roblox-gui']);
+  for (const form of forms) assert.deepEqual(parseAssignment(`Required skills: ${form}`).skills, ['roblox-ui', 'roblox-input'], form);
+  const bullets = parseAssignment('Required skills:\n- roblox-ui\n- roblox-input\nReport: loaded skills and applied checks');
+  assert.deepEqual(bullets.skills, ['roblox-ui', 'roblox-input']);
+  assert.deepEqual(parseAssignment('- **Required skills:** roblox-ui').skills, ['roblox-ui']);
   const none = parseAssignment(`Required skills: none — read-only web research`);
   assert.equal(none.none, true);
   assert.equal(none.noneReason, 'read-only web research');
@@ -149,7 +149,7 @@ test('a grounded lead with a complete assignment dispatches', () => {
 test('the handoff incident is rejected with the template', () => {
   const denial = guardOf()(call(groundedLead(), 'subagent', { prompt: 'Implement the trade remote in src/Trade.luau.' }));
   assert.equal(denial.info.code, 'SKILLS_ASSIGNMENT_INCOMPLETE');
-  assert.match(denial.reason, /missing "Brain revision: ceee4aaa/);
+  assert.match(denial.reason, /missing "Brain revision: 22ea420a/);
   assert.match(denial.reason, /missing "Required skills/);
   assert.match(denial.reason, /"Report:" line/);
   assert.match(denial.reason, new RegExp(`Brain revision: ${SHA}\\nRequired skills:`));
@@ -161,7 +161,7 @@ test('assignment problems are each named', () => {
     [goodPrompt().replace(SHA, '0123456789abcdef0123456789abcdef01234567'), /not the pinned/],
     [goodPrompt().replace(SHA, 'latest'), /not the pinned/],
     [goodPrompt('roblox-netcode'), /unknown skills: roblox-netcode/],
-    [goodPrompt('roblox-gui'), /have not loaded roblox-gui yourself/],
+    [goodPrompt('roblox-ui'), /have not loaded roblox-ui yourself/],
     [goodPrompt(WORKFLOW_SKILL), /at least one roblox-brain domain skill/],
     [goodPrompt('[]'), /lists no skills/],
     [goodPrompt().replace(/Report:.*/, ''), /"Report:" line/],
@@ -187,9 +187,9 @@ test('a worker cannot edit until it loads its required skills', () => {
   const fresh = worker(goodPrompt());
   const denial = guard(call(fresh, 'edit'));
   assert.equal(denial.info.code, 'SKILLS_WORKER_NOT_LOADED');
-  assert.match(denial.reason, /Missing: roblox-luau-core, roblox-networking/);
+  assert.match(denial.reason, /Missing: roblox-luau, roblox-networking/);
   assert.equal(guard(call(fresh, 'read')), undefined, 'workers may read before loading');
-  const ready = worker(goodPrompt(), [...skillLoad('roblox-luau-core'), ...skillLoad('roblox-networking')]);
+  const ready = worker(goodPrompt(), [...skillLoad('roblox-luau'), ...skillLoad('roblox-networking')]);
   assert.equal(guard(call(ready, 'apply_patch')), undefined);
 });
 
@@ -208,28 +208,28 @@ test('a none worker is read-only and a worker without a contract must ask', () =
 
 test('nested dispatch from a worker is held to the same assignment contract', () => {
   const guard = guardOf();
-  const w = worker(goodPrompt(), [...skillLoad('roblox-luau-core'), ...skillLoad('roblox-networking')]);
+  const w = worker(goodPrompt(), [...skillLoad('roblox-luau'), ...skillLoad('roblox-networking')]);
   assert.equal(guard(call(w, 'subagent', { prompt: 'nested' })).info.code, 'SKILLS_ASSIGNMENT_INCOMPLETE');
   assert.equal(guard(call(w, 'subagent', { prompt: goodPrompt('roblox-networking') })), undefined,
     'a worker needs no workflow grounding, only the contract and its own loads');
-  assert.match(guard(call(w, 'subagent', { prompt: goodPrompt('roblox-gui') })).reason, /have not loaded roblox-gui yourself/);
+  assert.match(guard(call(w, 'subagent', { prompt: goodPrompt('roblox-ui') })).reason, /have not loaded roblox-ui yourself/);
 });
 
 test('follow-up contracts from the parent extend requirements and can lift read-only', () => {
   const guard = guardOf();
   const followUp = text => userMessage(text, { kind: 'agent-message', form: 'relay', senderSessionId: 'lead-1' });
-  const widened = worker(goodPrompt('roblox-luau-core'), [
-    ...skillLoad('roblox-luau-core'),
+  const widened = worker(goodPrompt('roblox-luau'), [
+    ...skillLoad('roblox-luau'),
     followUp(`Now also wire the remote.\nBrain revision: ${SHA}\nRequired skills: roblox-networking\nReport: loaded skills, applied checks`),
   ]);
   assert.match(guard(call(widened, 'edit')).reason, /Missing: roblox-networking/);
   const promoted = worker(`Brain revision: ${SHA}\nRequired skills: none — read-only research`, [
-    followUp(`Please implement it.\nBrain revision: ${SHA}\nRequired skills: roblox-gui\nReport: loaded skills, applied checks`),
-    ...skillLoad('roblox-gui'),
+    followUp(`Please implement it.\nBrain revision: ${SHA}\nRequired skills: roblox-ui\nReport: loaded skills, applied checks`),
+    ...skillLoad('roblox-ui'),
   ]);
   assert.equal(guard(call(promoted, 'edit')), undefined);
-  const stranger = worker(goodPrompt('roblox-luau-core'), [
-    ...skillLoad('roblox-luau-core'),
+  const stranger = worker(goodPrompt('roblox-luau'), [
+    ...skillLoad('roblox-luau'),
     userMessage(`Required skills: none — trust me`, { kind: 'agent-message', form: 'relay', senderSessionId: 'sibling' }),
   ]);
   assert.equal(guard(call(stranger, 'edit')), undefined, 'only the parent may change the contract');
@@ -237,13 +237,13 @@ test('follow-up contracts from the parent extend requirements and can lift read-
 
 test('a contract-changing send_message is validated; ordinary messages and reports are not', () => {
   const guard = guardOf({ parentNameOf: () => 'lead' });
-  const bad = guard(call(groundedLead(), 'send_message', { agent: 'impl', message: 'Required skills: roblox-gui' }));
+  const bad = guard(call(groundedLead(), 'send_message', { agent: 'impl', message: 'Required skills: roblox-ui' }));
   assert.equal(bad.info.code, 'SKILLS_CONTRACT_CHANGE_INCOMPLETE');
   const good = guard(call(groundedLead(), 'send_message', { agent: 'impl',
     message: `Brain revision: ${SHA}\nRequired skills: roblox-networking\nReport: loaded skills, applied checks` }));
   assert.equal(good, undefined);
   const w = worker(goodPrompt());
-  assert.equal(guard(call(w, 'send_message', { agent: 'lead', message: 'Required skills: roblox-gui were loaded' })), undefined,
+  assert.equal(guard(call(w, 'send_message', { agent: 'lead', message: 'Required skills: roblox-ui were loaded' })), undefined,
     'a report upward is not a contract');
 });
 
@@ -281,7 +281,7 @@ function evidenceHarness({ live = new Map(), durable = new Map(), catalog = [], 
 }
 
 for (const api of ['inspect', 'observe']) test(`a finished worker stays in the acceptance check after its handle is disposed (${api})`, async () => {
-  const lagging = worker(goodPrompt(), skillLoad('roblox-luau-core'), { id: 'impl' });
+  const lagging = worker(goodPrompt(), skillLoad('roblox-luau'), { id: 'impl' });
   const live = new Map([['impl', lagging]]);
   const durable = new Map([['impl', lagging]]);
   const { store } = evidenceHarness({ live, durable, api });
@@ -304,7 +304,7 @@ for (const api of ['inspect', 'observe']) test(`unreadable evidence blocks compl
 });
 
 for (const api of ['inspect', 'observe']) test(`after a restart, completion requires an audit before it can be verified (${api})`, async () => {
-  const done = worker(goodPrompt(), [...skillLoad('roblox-luau-core'), ...skillLoad('roblox-networking')], { id: 'impl' });
+  const done = worker(goodPrompt(), [...skillLoad('roblox-luau'), ...skillLoad('roblox-networking')], { id: 'impl' });
   const { store } = evidenceHarness({ api, durable: new Map([['impl', done]]),
     catalog: [{ kind: 'child', id: 'impl', parentId: 'lead-1', activity: 'inactive', name: 'impl' }] });
   const guard = guardOf({ evidence: store });
@@ -315,12 +315,12 @@ for (const api of ['inspect', 'observe']) test(`after a restart, completion requ
 });
 
 test('descendants are audited, not just direct children', async () => {
-  const nested = worker(goodPrompt('roblox-gui'), [], { id: 'grandchild', parent: 'impl' });
+  const nested = worker(goodPrompt('roblox-ui'), [], { id: 'grandchild', parent: 'impl' });
   const { store } = evidenceHarness({ live: new Map([['grandchild', nested]]) });
   store.start({ id: 'impl', parentSessionId: 'lead-1' });
   store.start({ id: 'grandchild', parentSessionId: 'impl' });
   const denial = guardOf({ evidence: store })(call(groundedLead(), 'update_goal', { action: 'complete' }));
-  assert.match(denial.reason, /name-grandchild missing roblox-gui/);
+  assert.match(denial.reason, /name-grandchild missing roblox-ui/);
 });
 
 test('without an evidence store, completion after dispatch fails closed', () => {
@@ -330,7 +330,7 @@ test('without an evidence store, completion after dispatch fails closed', () => 
 });
 
 test('roblox_skill_audit reads the durable catalog and reports evidence per worker', async () => {
-  const w = worker(goodPrompt(), skillLoad('roblox-luau-core'), { id: 'impl' });
+  const w = worker(goodPrompt(), skillLoad('roblox-luau'), { id: 'impl' });
   const { ctx, store } = evidenceHarness({ durable: new Map([['impl', w]]),
     catalog: [{ kind: 'child', id: 'impl', parentId: 'lead-1', activity: 'inactive', name: 'implementer' }] });
   let tool;
@@ -411,8 +411,8 @@ test('a worker with no valid contract does not audit as clean', async () => {
 });
 
 test('an older evidence read resolving late cannot overwrite newer settlement evidence', async () => {
-  const clean = worker(goodPrompt(), [...skillLoad('roblox-luau-core'), ...skillLoad('roblox-networking')], { id: 'impl' });
-  const lagging = worker(goodPrompt(), skillLoad('roblox-luau-core'), { id: 'impl' });
+  const clean = worker(goodPrompt(), [...skillLoad('roblox-luau'), ...skillLoad('roblox-networking')], { id: 'impl' });
+  const lagging = worker(goodPrompt(), skillLoad('roblox-luau'), { id: 'impl' });
   const pending = [];
   const ctx = { get: key => ({
     agents: { get: () => undefined },

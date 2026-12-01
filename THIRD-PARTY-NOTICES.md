@@ -2,7 +2,7 @@
 
 ## Pinned roblox-brain skills
 
-This bundle redistributes the unmodified `skills/` tree from [TabooHarmony/roblox-brain](https://github.com/TabooHarmony/roblox-brain) at commit `ceee4aaa5004502e2a51d78b3c33bba44d84742b` (29 skills). The pin is recorded in `vendor/roblox-brain/provenance.json`. Runtime sessions do not update this snapshot.
+This bundle redistributes the unmodified `skills/` tree from [TabooHarmony/roblox-brain](https://github.com/TabooHarmony/roblox-brain) at commit `22ea420a017d5f9543678b4c59659c110330f586` (23 skills, release v3.0.0). The pin is recorded in `vendor/roblox-brain/provenance.json`. Runtime sessions do not update this snapshot.
 
 MIT License, Copyright (c) 2026 TabooHarmony. The full upstream permission and warranty notice is preserved in `vendor/roblox-brain/LICENSE` alongside the redistributed files.
 
@@ -14,7 +14,7 @@ Selene is licensed under MPL-2.0; the full notice is retained in `vendor/selene/
 
 ## Downloaded tools and bridge
 
-Shared tool setup downloads unmodified official release assets pinned by URL and SHA-256 in `toolchain/lock.json`, rather than redistributing tool executables inside this bundle. Sources and licenses: Lune (MPL-2.0), https://github.com/lune-org/lune/tree/v0.11.1; StyLua (MPL-2.0), https://github.com/JohnnyMorganz/StyLua/tree/v2.6.0; Selene (MPL-2.0), https://github.com/Kampfkarren/selene/tree/0.32.0; Luau (MIT), https://github.com/luau-lang/luau/tree/0.745; luau-lsp (MIT), https://github.com/JohnnyMorganz/luau-lsp/tree/1.70.1. Their upstream sources retain the authoritative notices and source availability.
+Shared tool setup downloads unmodified official release assets pinned by URL and SHA-256 in `toolchain/lock.json`, rather than redistributing tool executables inside this bundle. Sources and licenses: Lune (MPL-2.0), https://github.com/lune-org/lune/tree/v0.11.2; StyLua (MPL-2.0), https://github.com/JohnnyMorganz/StyLua/tree/v2.6.0; Selene (MPL-2.0), https://github.com/Kampfkarren/selene/tree/0.33.0; Luau (MIT), https://github.com/luau-lang/luau/tree/0.748; luau-lsp (MIT), https://github.com/JohnnyMorganz/luau-lsp/tree/1.70.1. Their upstream sources retain the authoritative notices and source availability.
 
 The pinned npm dependency `@chrrxs/robloxstudio-mcp` 3.6.0 is MIT-licensed and is installed with its dependency notices by DSH's package manager: https://github.com/chrrxs/robloxstudio-mcp. This bundle does not copy provider credentials or account sessions.
 

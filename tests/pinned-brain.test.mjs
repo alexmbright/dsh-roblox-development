@@ -6,7 +6,7 @@ const root = new URL('../', import.meta.url);
 const read = name => readFileSync(new URL(name, root), 'utf8');
 test('pinned skill snapshot has a complete offline catalog and preserved license', () => {
   const provenance = JSON.parse(read('vendor/roblox-brain/provenance.json'));
-  assert.equal(provenance.commit, 'ceee4aaa5004502e2a51d78b3c33bba44d84742b');
+  assert.equal(provenance.commit, '22ea420a017d5f9543678b4c59659c110330f586');
   const skills = [];
   for (const library of provenance.libraries) {
     const base = new URL(`vendor/roblox-brain/skills/${library}/`, root);
@@ -18,7 +18,7 @@ test('pinned skill snapshot has a complete offline catalog and preserved license
     }
   }
   assert.equal(skills.length, provenance.skillCount);
-  assert.equal(new Set(skills).size, 29);
+  assert.equal(new Set(skills).size, 23);
   assert.match(read('vendor/roblox-brain/LICENSE'), /Copyright \(c\) 2026 TabooHarmony/);
   const patch = read('cordis.patch.yml');
   assert.match(patch, /path.join\(bundle, 'vendor', 'roblox-brain'\)/);

@@ -2,25 +2,29 @@
 
 ## Use the bundled pin
 
-The installed bundle includes all 29 roblox-brain skills at commit `ceee4aaa5004502e2a51d78b3c33bba44d84742b`. Its `vendor/roblox-brain/provenance.json` records the source and license. The filesystem skill provider reads those installed roots directly; loading skills makes no home-directory checkout and requires no network.
+The installed bundle includes all 23 roblox-brain skills from release v3.0.0 at commit `22ea420a017d5f9543678b4c59659c110330f586`. Its `vendor/roblox-brain/provenance.json` records the source and license. The filesystem skill provider reads those installed roots directly; loading skills makes no home-directory checkout and requires no network.
 
 Record that SHA in assignments and verification evidence. Captain and workers load the same installed snapshot. Treat it as pinned guidance, not a claim to be the latest upstream. Changes to the pin belong in a separately tested bundle update; ordinary game work does not run setup, update-brain.mjs, Git fetch, or package installation for skills.
 
 ## Select before work
 
-All 29 roblox-brain skills are available across core, gameplay, design and tools. Select from the actual scope and load the relevant skills through the skill tool before implementation, debugging or independent review. Read their linked references only when needed; availability is not loading, and loading every skill/reference is not the workflow.
+All 23 roblox-brain skills are available across core, gameplay, design and tools. Each skill is one `SKILL.md`; there is no `references/full.md` to read. Select from the actual scope and load the relevant skills through the skill tool before implementation, debugging or independent review. Availability is not loading, and loading every skill is not the workflow.
+
+v3 renamed or merged several v2 skills. Use only the new names: `roblox-luau` (was luau-core, luau-patterns, luau-types), `roblox-ui` (was gui, gui-components), `roblox-data` (was server-data), `roblox-growth` (was growth-design, liveops), `roblox-building` (was lighting), `roblox-text` (was text-chat, localization), `roblox-debugging` (was testing). `roblox-game-design`, `roblox-player-psychology` and `roblox-collaboration-mode` were removed; their platform-policy rules are in `roblox-monetization`, shared-Studio etiquette is in `roblox-studio-mcp`, and the yes-before-irreversible-actions gate is in `roblox-publish-checklist`.
 
 | Scope | Starting skills |
 |---|---|
-| Luau source changes | roblox-luau-core, roblox-luau-patterns; roblox-luau-types for type/interface work |
-| Module boundaries, service contracts, lifecycle | roblox-architecture, roblox-luau-patterns |
+| Luau source changes | roblox-luau |
+| Module boundaries, service contracts, lifecycle, teleports, reserved servers | roblox-architecture, roblox-luau |
 | Client/server communication, replication, remotes, multiplayer | roblox-networking, roblox-security |
-| Persistence, player profiles, transactions | roblox-data, roblox-server-data, roblox-security |
-| GUI, phone layout, screens, lifecycle cleanup | roblox-gui; roblox-input for touch/controller/input |
+| Persistence, player profiles, transactions, MemoryStore, MessagingService | roblox-data, roblox-security |
+| GUI, phone layout, screens, lifecycle cleanup | roblox-ui; roblox-input for touch/controller/input |
 | Runtime cost, leaks, profiling, large scenes | roblox-performance plus affected domain skills |
 | Script Sync, local tooling | roblox-tooling |
 | Either Studio MCP, playtests, live inspection | roblox-studio-mcp, roblox-tooling |
-| Other gameplay/design/cloud scope | Matching catalog skill: animation-vfx, audio, building, camera, lighting, localization, npc-ai, physics, game-design, analytics, growth-design, monetization, player-psychology, cloud, publish-checklist |
+| Live-only bugs, logs, tests, TestService/Jest | roblox-debugging |
+| Publish, save, subplaces, irreversible or production actions | roblox-publish-checklist |
+| Other gameplay/design/cloud scope | Matching catalog skill: animation-vfx, audio, building (includes lighting), camera, npc-ai, physics, text (chat, filtering, localization), analytics, growth, monetization, cloud |
 
 Use live skill descriptions to extend this starting map when domains overlap. Derive actionable design constraints and checks, not just a list of skill names.
 

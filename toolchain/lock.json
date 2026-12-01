@@ -6,14 +6,14 @@
       "tools": [
         {
           "name": "lune",
-          "version": "0.11.1",
-          "url": "https://github.com/lune-org/lune/releases/download/v0.11.1/lune-0.11.1-windows-x86_64.zip",
-          "sha256": "83f1dc29d9e35c494907521f2ca6561f6c204fdf6f1b06525d2e9fdd1e6b4301",
+          "version": "0.11.2",
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-windows-x86_64.zip",
+          "sha256": "6d57c0becb358e5865abc60a5b8c442f4a48e3882439c6e7c39f24216b623790",
           "binaries": [
             {
               "name": "lune",
               "path": "lune.exe",
-              "sha256": "95f4a457317237516c347745bf363aa63dd30c97105c9595e6b8914b29267fdb"
+              "sha256": "78e4ad166e37f7997954403b0f84e521fa8bc2f20c3823e5f4c2ba67ce942a18"
             }
           ]
         },
@@ -32,37 +32,37 @@
         },
         {
           "name": "selene",
-          "version": "0.32.0",
-          "url": "https://github.com/Kampfkarren/selene/releases/download/0.32.0/selene-0.32.0-windows.zip",
-          "sha256": "c8b693de81d0ddc11490d8e1170dd98d775c2b21431144bd8286f738ef416109",
+          "version": "0.33.0",
+          "url": "https://github.com/Kampfkarren/selene/releases/download/0.33.0/selene-0.33.0-windows.zip",
+          "sha256": "6f8f04a0958bc2a68ba7c2498db38395f31621c871d9a39a34d3d864e6b12795",
           "binaries": [
             {
               "name": "selene",
               "path": "selene.exe",
-              "sha256": "d5be79cf17379e243cf3da7b6d913985261f715585cd37aeee912474ef6bec92"
+              "sha256": "1edbb9a557508fc609e7b7a639ac5ba3cd28878ca82e134133e7bf1e4a1a49f4"
             }
           ]
         },
         {
           "name": "luau",
-          "version": "0.745.0",
-          "url": "https://github.com/luau-lang/luau/releases/download/0.745/luau-windows.zip",
-          "sha256": "5afe2fd5db34a045a2e4261ec0ea3144da6346ff38808726d5ac6e06115081c6",
+          "version": "0.748.0",
+          "url": "https://github.com/luau-lang/luau/releases/download/0.748/luau-windows.zip",
+          "sha256": "072b06454fb0fa5c355a6aaae361a01c4d35d120a37d0fe4fd1a880a9ffebeab",
           "binaries": [
             {
               "name": "luau",
               "path": "luau.exe",
-              "sha256": "ee2463cd5f1e9d980fd2600af9fd58eaab5e69abf1c9f318d91d8bde877d992e"
+              "sha256": "687cb8e275e8a6a2ef1f786f1c84f5412f3e2159da204d75adfbda58823a7b31"
             },
             {
               "name": "luau-analyze",
               "path": "luau-analyze.exe",
-              "sha256": "d63128c49ac2cf3801df77ce3b0bad042e90b26324c09f6563885017461e0521"
+              "sha256": "fc390cf50b7a7fa5304c96555e07247fd944a6ab752812669d9be5c041744dea"
             },
             {
               "name": "luau-compile",
               "path": "luau-compile.exe",
-              "sha256": "c6221974a0d8c9567445188095a16fb734c64481b09381bd7a6dae537f2758eb"
+              "sha256": "98c3329b43c3d4c37a544dede63a58ae46ca9d78400d537d85664f918e5b6b73"
             }
           ]
         },
@@ -85,13 +85,14 @@
       "tools": [
         {
           "name": "lune",
-          "version": "0.11.1",
-          "url": "https://github.com/lune-org/lune/releases/download/v0.11.1/lune-0.11.1-macos-aarch64.zip",
-          "sha256": "0592c9b37c06f208f7d90e5d750e76101b9ba6191cd693ef34667f4f1f1063d4",
+          "version": "0.11.2",
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-macos-aarch64.zip",
+          "sha256": "36f4fddf552d1f18d33dfde431085a57a849f4f76b400dcaeca4d81a95557593",
           "binaries": [
             {
               "name": "lune",
-              "path": "lune"
+              "path": "lune",
+              "sha256": "485312f387d9be09683b1f40aa98b11e04aa6a1f23e45784ec56a2480ecdf17d"
             }
           ]
         },
@@ -109,37 +110,37 @@
         },
         {
           "name": "selene",
-          "version": "0.32.0",
-          "url": "https://github.com/Kampfkarren/selene/releases/download/0.32.0/selene-0.32.0-macos.zip",
-          "sha256": "d8aa4701530a81334836f9c5e3bf38b91f633d9ad88f4d15cf29f63fe8589dc0",
+          "version": "0.33.0",
+          "url": "https://github.com/Kampfkarren/selene/releases/download/0.33.0/selene-0.33.0-macos.zip",
+          "sha256": "f320eede54718c3c64239c435aedbecf26bd76fc9841cd5fd5b77622057ac37d",
           "binaries": [
             {
               "name": "selene",
               "path": "selene",
-              "sha256": "106e9a73e96f3ba9a3d46faee01c282f47ea64237a97a6f9557535ecec4c4512"
+              "sha256": "8433c6f3f94bde30ca9013a153369fd56a930de0605527ca6ab12c8edb329c23"
             }
           ]
         },
         {
           "name": "luau",
-          "version": "0.745.0",
-          "url": "https://github.com/luau-lang/luau/releases/download/0.745/luau-macos.zip",
-          "sha256": "fb6994f1002212967ab541b6447f5aaea6001c340bc121e077e75bd2fc4e75b9",
+          "version": "0.748.0",
+          "url": "https://github.com/luau-lang/luau/releases/download/0.748/luau-macos.zip",
+          "sha256": "1f9f958573901cf24c2149124ace9322d5ec590e041f12833176a940888c399f",
           "binaries": [
             {
               "name": "luau",
               "path": "luau",
-              "sha256": "c4feb153227d586670fdcef27301e2ef6ac0196cd0174b16a7e886d7a0eaf92a"
+              "sha256": "ffa8a983eca03a7d6bb44259ad20c60fee7cb071eec88663e06274f8cc8f88df"
             },
             {
               "name": "luau-analyze",
               "path": "luau-analyze",
-              "sha256": "0add488d07fd828115debfdbc4b88ebce5516d9c83a599fd24f9af5d004189df"
+              "sha256": "d67988fe8fe41327408c0b2d2127d579cf08024ae6888c5cc31ad3f28e86aa5d"
             },
             {
               "name": "luau-compile",
               "path": "luau-compile",
-              "sha256": "0190235b327f8f4d041ae7d0a241285d10725158b1420558ceb42ea9c54833d7"
+              "sha256": "b6a35f1305a6af9bf536decf85cfc55b7e696fa30fa9fd6ecf128dbcec572feb"
             }
           ]
         },
@@ -161,13 +162,14 @@
       "tools": [
         {
           "name": "lune",
-          "version": "0.11.1",
-          "url": "https://github.com/lune-org/lune/releases/download/v0.11.1/lune-0.11.1-linux-x86_64.zip",
-          "sha256": "39859282ce677fce19e6eb45c37596a90a25c324c95b4e7e02d428b6cae294a1",
+          "version": "0.11.2",
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip",
+          "sha256": "319d7ffaca3a0c18ce3bea918f05a9c4d92baec66b9dde4b497d528bdead6b7e",
           "binaries": [
             {
               "name": "lune",
-              "path": "lune"
+              "path": "lune",
+              "sha256": "98751224493bd3ada0fe1d7ca621fab1a88e7f50cdb698ab13f19ad0e79e1840"
             }
           ]
         },
@@ -185,33 +187,37 @@
         },
         {
           "name": "selene",
-          "version": "0.32.0",
-          "url": "https://github.com/Kampfkarren/selene/releases/download/0.32.0/selene-0.32.0-linux.zip",
-          "sha256": "d3773393578580074386e69337d35b7acddfbaa9fc38964c07fa3e28436ade9b",
+          "version": "0.33.0",
+          "url": "https://github.com/Kampfkarren/selene/releases/download/0.33.0/selene-0.33.0-linux.zip",
+          "sha256": "713a9c35758e51ca008a00f6fdc2bdfe36504a04212f06e63013fa5a6fe41168",
           "binaries": [
             {
               "name": "selene",
-              "path": "selene"
+              "path": "selene",
+              "sha256": "477bdcdfd9be0f8c0b1197242fb74472b1798644beecfa5cdfae3645f7426496"
             }
           ]
         },
         {
           "name": "luau",
-          "version": "0.745",
-          "url": "https://github.com/luau-lang/luau/releases/download/0.745/luau-ubuntu.zip",
-          "sha256": "186e5ddaa2b048ebc7390c11ed1b00c04e7d3beaffed429250329e3575d2ece2",
+          "version": "0.748",
+          "url": "https://github.com/luau-lang/luau/releases/download/0.748/luau-ubuntu.zip",
+          "sha256": "e6905c04dbccaeff54ca4986b0017f125db5aa301bcb34d0446355cbfee5bc83",
           "binaries": [
             {
               "name": "luau",
-              "path": "luau"
+              "path": "luau",
+              "sha256": "5f7b64720e4662ea276815462239afa7af32858c099d0f97eb784ba79b934114"
             },
             {
               "name": "luau-analyze",
-              "path": "luau-analyze"
+              "path": "luau-analyze",
+              "sha256": "48e814ee50fc03f9ddce14b744232531f1b8b76b373f098c4ee8562d42de0775"
             },
             {
               "name": "luau-compile",
-              "path": "luau-compile"
+              "path": "luau-compile",
+              "sha256": "6d103a2da20e3376d7f832f251d582b45fe31034f7f0db4ec10e28fa8d22d1be"
             }
           ]
         },
@@ -233,13 +239,14 @@
       "tools": [
         {
           "name": "lune",
-          "version": "0.11.1",
-          "url": "https://github.com/lune-org/lune/releases/download/v0.11.1/lune-0.11.1-linux-aarch64.zip",
-          "sha256": "f8d7d63384fad5edfaf5423b0ff1a1dbca9c44ec43beaa35c234b20a584aea66",
+          "version": "0.11.2",
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-aarch64.zip",
+          "sha256": "54cddb21812ef229769036b63ddd69ab1fecdc66f72ee1559f5c7874bf2ec33a",
           "binaries": [
             {
               "name": "lune",
-              "path": "lune"
+              "path": "lune",
+              "sha256": "08eae7e11906782a24e1e891b130954f82c4a9c64f748dbaa050620c2a3ed730"
             }
           ]
         },
@@ -273,13 +280,14 @@
       "tools": [
         {
           "name": "lune",
-          "version": "0.11.1",
-          "url": "https://github.com/lune-org/lune/releases/download/v0.11.1/lune-0.11.1-macos-x86_64.zip",
-          "sha256": "d083047e08a40bd73dbb1ae8af929536497c0d57021c0ead0f9c8571f228a5fa",
+          "version": "0.11.2",
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-macos-x86_64.zip",
+          "sha256": "6cc504d9910ec77f0c5b06bfe3d0a3bbf0d68220115eb8a84418ec0d0f71988a",
           "binaries": [
             {
               "name": "lune",
-              "path": "lune"
+              "path": "lune",
+              "sha256": "449bf5bf15afdbdbbe57642a4247cc156e7716c5f3fe5e1aa0d2128c102dc891"
             }
           ]
         },

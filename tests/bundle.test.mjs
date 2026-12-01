@@ -88,7 +88,7 @@ test('role-aware matrix ships structure and purposes only, never a model', () =>
 });
 
 test('upstream libraries and installed skill roots are portable', () => {
-  assert.equal(routes.brain.commit, 'ceee4aaa5004502e2a51d78b3c33bba44d84742b');
+  assert.equal(routes.brain.commit, '22ea420a017d5f9543678b4c59659c110330f586');
   assert.equal(routes.brain.updatePolicy, 'pinned-bundle-release');
   assert.equal(routes.brain.updater, undefined);
   assert.equal(routes.brain.vendored, true);
@@ -140,7 +140,7 @@ test('goal tracking and domain skill gates cover the full lifecycle', async () =
   assert.match(skill, /lifecycle.md/);
   assert.match(patch, /Each delegated task must name its required skills/);
   for (const stage of ['Ground','Design and staff','Build','checks','Self-correct','review','Release']) assert.ok(lifecycle.includes(stage), stage);
-  for (const name of ['roblox-networking','roblox-security','roblox-gui','roblox-luau-patterns','roblox-tooling','roblox-performance']) assert.ok(selection.includes(name), name);
+  for (const name of ['roblox-networking','roblox-security','roblox-ui','roblox-luau','roblox-tooling','roblox-performance']) assert.ok(selection.includes(name), name);
 });
 
 test('localized metadata and original icon have public exports', async () => {
