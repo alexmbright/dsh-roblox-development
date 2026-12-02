@@ -18,6 +18,18 @@
       },
       "versions": [
         {
+          "version": "1.8.2",
+          "publishTimestamp": 1796215007,
+          "engines": {
+            "dsh": ">=0.2.2-rc.5 <0.3.0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/alexmbright/dsh-roblox-development.git",
+            "commit": "0ccd06aa834cc480646c999d2031c9f273aaee2a"
+          }
+        },
+        {
           "version": "1.8.1",
           "publishTimestamp": 1796111602,
           "engines": {
