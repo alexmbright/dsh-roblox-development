@@ -49,7 +49,7 @@ const groundedLead = (...extra) => lead([...grounded(), ...extra]);
 const guardOf = (options = {}) => createSkillGuard({ brain, log: () => {}, ...options });
 
 test('the pinned brain is read offline from the vendored snapshot, not bumped', () => {
-  assert.equal(SHA, '22ea420a017d5f9543678b4c59659c110330f586');
+  assert.equal(SHA, 'df19f2545ec5eae64022cf22754b0ee29d6b6aa9');
   assert.equal(brain.skills.size, 23);
   assert.ok(brain.dirs.get('roblox-networking').endsWith(path.join('vendor', 'roblox-brain', 'skills', 'core', 'roblox-networking')));
   assert.ok(brain.dirs.has(WORKFLOW_SKILL) && !brain.skills.has(WORKFLOW_SKILL));
@@ -153,7 +153,7 @@ test('a grounded lead with a complete assignment dispatches', () => {
 test('the handoff incident is rejected with the template', () => {
   const denial = guardOf()(call(groundedLead(), 'subagent', { prompt: 'Implement the trade remote in src/Trade.luau.' }));
   assert.equal(denial.info.code, 'SKILLS_ASSIGNMENT_INCOMPLETE');
-  assert.match(denial.reason, /missing "Brain revision: 22ea420a/);
+  assert.match(denial.reason, /missing "Brain revision: df19f254/);
   assert.match(denial.reason, /missing "Required skills/);
   assert.match(denial.reason, /"Report:" line/);
   assert.match(denial.reason, new RegExp(`Brain revision: ${SHA}\\nRequired skills:`));

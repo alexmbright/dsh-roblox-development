@@ -2,7 +2,7 @@
 
 ## Use the bundled pin
 
-The installed bundle includes all 23 roblox-brain skills from release v3.0.0 at commit `22ea420a017d5f9543678b4c59659c110330f586`. Its `vendor/roblox-brain/provenance.json` records the source and license. The filesystem skill provider reads those installed roots directly; loading skills makes no home-directory checkout and requires no network.
+The installed bundle includes all 23 roblox-brain skills from release v3.0.1 at commit `df19f2545ec5eae64022cf22754b0ee29d6b6aa9`. Its `vendor/roblox-brain/provenance.json` records the source and license. The filesystem skill provider reads those installed roots directly; loading skills makes no home-directory checkout and requires no network.
 
 Record that SHA in assignments and verification evidence. Captain and workers load the same installed snapshot. Treat it as pinned guidance, not a claim to be the latest upstream. Changes to the pin belong in a separately tested bundle update; ordinary game work does not run setup, update-brain.mjs, Git fetch, or package installation for skills.
 

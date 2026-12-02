@@ -88,7 +88,7 @@ test('role-aware matrix ships structure and purposes only, never a model', () =>
 });
 
 test('upstream libraries and installed skill roots are portable', () => {
-  assert.equal(routes.brain.commit, '22ea420a017d5f9543678b4c59659c110330f586');
+  assert.equal(routes.brain.commit, 'df19f2545ec5eae64022cf22754b0ee29d6b6aa9');
   assert.equal(routes.brain.updatePolicy, 'pinned-bundle-release');
   assert.equal(routes.brain.updater, undefined);
   assert.equal(routes.brain.vendored, true);

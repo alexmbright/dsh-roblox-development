@@ -10,7 +10,7 @@
   ],
   "brain": {
     "checkout": "vendor/roblox-brain",
-    "commit": "22ea420a017d5f9543678b4c59659c110330f586",
+    "commit": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
     "updatePolicy": "pinned-bundle-release",
     "repository": "https://github.com/TabooHarmony/roblox-brain.git",
     "libraries": [

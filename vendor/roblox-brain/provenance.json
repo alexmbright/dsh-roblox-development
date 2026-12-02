@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/TabooHarmony/roblox-brain.git",
-  "commit": "22ea420a017d5f9543678b4c59659c110330f586",
+  "commit": "df19f2545ec5eae64022cf22754b0ee29d6b6aa9",
   "skillCount": 23,
   "libraries": [
     "core",
@@ -11,5 +11,5 @@
   "updatePolicy": "pinned-bundle-release",
   "license": "MIT",
   "snapshot": "Unmodified skills/ and LICENSE from the locally verified clean upstream checkout. No session-start fetch.",
-  "release": "v3.0.0"
+  "release": "v3.0.1"
 }

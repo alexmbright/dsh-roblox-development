@@ -2,7 +2,7 @@
 
 ## Pinned roblox-brain skills
 
-This bundle redistributes the unmodified `skills/` tree from [TabooHarmony/roblox-brain](https://github.com/TabooHarmony/roblox-brain) at commit `22ea420a017d5f9543678b4c59659c110330f586` (23 skills, release v3.0.0). The pin is recorded in `vendor/roblox-brain/provenance.json`. Runtime sessions do not update this snapshot.
+This bundle redistributes the unmodified `skills/` tree from [TabooHarmony/roblox-brain](https://github.com/TabooHarmony/roblox-brain) at commit `df19f2545ec5eae64022cf22754b0ee29d6b6aa9` (23 skills, release v3.0.1). The pin is recorded in `vendor/roblox-brain/provenance.json`. Runtime sessions do not update this snapshot.
 
 MIT License, Copyright (c) 2026 TabooHarmony. The full upstream permission and warranty notice is preserved in `vendor/roblox-brain/LICENSE` alongside the redistributed files.
 
