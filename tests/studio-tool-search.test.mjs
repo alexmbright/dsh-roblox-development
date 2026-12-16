@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import {
-  createStudioToolSearch, deferredTools, mountAgentTools, supportsAgentTools, CORE_TOOLS, SEARCH_TOOL,
+  createStudioToolSearch, deferredTools, mountAgentTools, CORE_TOOLS, SEARCH_TOOL,
 } from '../studio-tool-search.js';
 
 const output = { schema: { type: 'object' }, render: () => [] };
@@ -15,11 +15,11 @@ const studioNames = list => list.map(definition => definition.name).filter(name 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
 // ---------------------------------------------------------------------------------------------
-// Per-agent registry (DSH 0.2.3-alpha.3+). DSH_TOOLS_PIPELINE may name the host's
+// Per-agent registry. DSH_TOOLS_PIPELINE may name the host's
 // `@deepseek-ai/dsh-tools/lib/pipeline.js` to run against the real AgentToolRegistry.
 // ---------------------------------------------------------------------------------------------
 
-/** Stand-in with the alpha.3 AgentToolRegistry contract: unscoped view lists all; set() rejects unknown names. */
+/** Stand-in with the AgentToolRegistry contract: unscoped view lists all; set() rejects unknown names. */
 class FakeAgentToolRegistry {
   #tools = new Map();
   #added = new WeakMap();
@@ -50,8 +50,8 @@ const realPipeline = process.env.DSH_TOOLS_PIPELINE
   : undefined;
 const AgentToolRegistry = realPipeline?.AgentToolRegistry ?? FakeAgentToolRegistry;
 
-/** Minimal alpha.3 host: ctx.tools with register/include/getAll(agent), agents, events and effects. */
-function alpha3Host({ agents = [] } = {}) {
+/** Minimal host: ctx.tools with register/include/getAll(agent), agents, events and effects. */
+function fakeHost({ agents = [] } = {}) {
   const own = new Map();
   const includes = new Set();
   const listeners = new Map();
@@ -82,9 +82,9 @@ function alpha3Host({ agents = [] } = {}) {
   };
 }
 
-/** Mount the plugin's alpha.3 path the way open-cloud-mcp.js does, then let the MCP register its tools. */
-function mountAlpha3(options = {}) {
-  const host = alpha3Host(options);
+/** Mount the plugin the way open-cloud-mcp.js does, then let the MCP register its tools. */
+function mount(options = {}) {
+  const host = fakeHost(options);
   const state = createStudioToolSearch({ serverName: 'robloxstudio' });
   mountAgentTools(host.ctx, { state, AgentToolRegistry });
   let provided;
@@ -94,14 +94,8 @@ function mountAlpha3(options = {}) {
   return { host, state, provided, disposers, getAll: agent => host.ctx.tools.getAll(agent) };
 }
 
-test(`feature detection runs the registry path on alpha.3 (${realPipeline ? 'real' : 'stand-in'} AgentToolRegistry)`, () => {
-  assert.equal(supportsAgentTools({ AgentToolRegistry }, { include() {} }), true);
-  assert.equal(supportsAgentTools({ ToolExecutionPipeline() {} }, { register() {} }), false, 'alpha.2 pipeline has no AgentToolRegistry');
-  assert.equal(supportsAgentTools(undefined, { include() {} }), false);
-});
-
-test('alpha.3: a fresh agent sees the search tool and core tools, no deferred Studio tools', async () => {
-  const { host, getAll } = mountAlpha3();
+test(`a fresh agent sees the search tool and core tools, no deferred Studio tools (${realPipeline ? 'real' : 'stand-in'} AgentToolRegistry)`, async () => {
+  const { host, getAll } = mount();
   const lead = { id: 'lead' };
   await host.create(lead);
   const names = getAll(lead).map(definition => definition.name);
@@ -112,8 +106,8 @@ test('alpha.3: a fresh agent sees the search tool and core tools, no deferred St
   assert.ok(studioNames(getAll(undefined)).includes('mcp__robloxstudio__upload_asset'), 'unscoped view still lists every tool');
 });
 
-test('alpha.3: a search admits only the matched tool, only for the calling agent', async () => {
-  const { host, state, getAll } = mountAlpha3();
+test('a search admits only the matched tool, only for the calling agent', async () => {
+  const { host, state, getAll } = mount();
   const lead = { id: 'lead' };
   const worker = { id: 'worker' };
   await host.create(lead);
@@ -127,9 +121,9 @@ test('alpha.3: a search admits only the matched tool, only for the calling agent
   assert.equal(host.ctx.tools.get('mcp__robloxstudio__upload_asset', worker), undefined);
 });
 
-test('alpha.3: agents present at load, resumed agents and preset changes are synced', async () => {
+test('agents present at load, resumed agents and preset changes are synced', async () => {
   const existing = { id: 'existing', session: { requestHeader: () => ({ tools: [{ name: 'mcp__robloxstudio__search_assets' }, { name: 'bash' }] }) } };
-  const { host, getAll } = mountAlpha3({ agents: [existing] });
+  const { host, getAll } = mount({ agents: [existing] });
   await settle();
   assert.ok(studioNames(getAll(existing)).includes('mcp__robloxstudio__search_assets'), 'restored from the last request at load');
 
@@ -145,22 +139,8 @@ test('alpha.3: agents present at load, resumed agents and preset changes are syn
   assert.ok(studioNames(getAll(moved)).includes('mcp__robloxstudio__upload_asset'), 'synced on agent-preset/selected');
 });
 
-test('alpha.3: a kept activation condition is part of the set and re-evaluated on model selection', async () => {
-  const { host, state, provided, getAll } = mountAlpha3();
-  let allowed = false;
-  provided.register(tool('generate_model'), { when: context => allowed && context.agent.id === 'lead' });
-  const lead = { id: 'lead', model: { current: () => ({ provider: 'p', model: 'm' }) } };
-  await host.create(lead);
-  await state.definition.execute({ names: ['generate_model'] }, { agent: lead });
-  assert.equal(studioNames(getAll(lead)).includes('mcp__robloxstudio__generate_model'), false, 'condition false hides it');
-  allowed = true;
-  await host.emit('session/event', { id: 'lead' }, { type: 'model/selection' });
-  await settle();
-  assert.ok(studioNames(getAll(lead)).includes('mcp__robloxstudio__generate_model'), 'condition true after its input changed');
-});
-
-test('alpha.3: an MCP restart keeps admission; disposal removes the registry and listeners', async () => {
-  const { host, state, provided, disposers, getAll } = mountAlpha3();
+test('an MCP restart keeps admission; disposal removes the registry and listeners', async () => {
+  const { host, state, provided, disposers, getAll } = mount();
   const lead = { id: 'lead' };
   await host.create(lead);
   await state.definition.execute({ names: ['upload_asset'] }, { agent: lead });
@@ -179,68 +159,36 @@ test('alpha.3: an MCP restart keeps admission; disposal removes the registry and
   assert.deepEqual(studioNames(getAll(lead)), ['mcp__robloxstudio__get_project_structure'], 'a detached state publishes nothing');
 });
 
-// ---------------------------------------------------------------------------------------------
-// Legacy `when` path (DSH rc.5 to 0.2.3-alpha.2): no AgentToolRegistry is attached.
-// ---------------------------------------------------------------------------------------------
-
-function legacyFixture() {
-  const state = createStudioToolSearch({ serverName: 'robloxstudio' });
-  const registrations = new Map();
-  const register = state.wrapRegister((definition, options) => {
-    registrations.set(definition.name, options);
-    return () => registrations.delete(definition.name);
-  });
-  const disposers = {};
-  for (const raw of RAW.slice(0, 5)) disposers[raw] = register(tool(raw, describeRaw(raw)));
-  const admittedIn = async (raw, agent) => {
-    const when = registrations.get(`mcp__robloxstudio__${raw}`)?.when;
-    return when === undefined ? true : await when({ agent });
-  };
-  return { state, registrations, disposers, admittedIn };
-}
-
-test('legacy: core Studio tools stay visible; every other tool waits for admission', async () => {
-  const { registrations, admittedIn } = legacyFixture();
-  assert.equal(registrations.get('mcp__robloxstudio__get_project_structure').when, undefined);
-  for (const raw of ['search_assets', 'get_asset_thumbnail', 'capture_micro_profiler', 'set_device_simulator']) {
-    assert.equal(await admittedIn(raw, { id: 'lead' }), false, raw);
-  }
-});
-
-test('legacy: a search admits matching tools for the calling agent only', async () => {
-  const { state, admittedIn } = legacyFixture();
+test('a multi-word search admits matching tools for the calling agent only', async () => {
+  const { host, state, getAll } = mount();
   const lead = { id: 'lead' };
+  const worker = { id: 'worker' };
+  await host.create(lead);
+  await host.create(worker);
   const result = await state.definition.execute({ query: 'asset search' }, { agent: lead });
   assert.equal(state.definition.name, SEARCH_TOOL);
   assert.equal(result.loaded[0].name, 'mcp__robloxstudio__search_assets');
   assert.match(result.loaded[0].summary, /Creator Store/);
-  assert.equal(await admittedIn('search_assets', lead), true);
-  assert.equal(await admittedIn('search_assets', { id: 'worker' }), false, 'another agent stays unchanged');
-  assert.equal(await admittedIn('capture_micro_profiler', lead), false, 'unmatched tools stay hidden');
+  assert.ok(studioNames(getAll(lead)).includes('mcp__robloxstudio__search_assets'));
+  assert.equal(studioNames(getAll(worker)).includes('mcp__robloxstudio__search_assets'), false, 'another agent stays unchanged');
+  assert.equal(studioNames(getAll(lead)).includes('mcp__robloxstudio__capture_micro_profiler'), false, 'unmatched tools stay hidden');
 });
 
-test('legacy: exact names load with or without the mcp prefix; unknown queries list what exists', async () => {
-  const { state, admittedIn } = legacyFixture();
+test('exact names load with or without the mcp prefix; unknown queries list what exists', async () => {
+  const { host, state, getAll } = mount();
   const lead = { id: 'lead' };
+  await host.create(lead);
   await state.definition.execute({ names: ['set_device_simulator', 'mcp__robloxstudio__capture_micro_profiler', 'nope'] }, { agent: lead });
-  assert.equal(await admittedIn('set_device_simulator', lead), true);
-  assert.equal(await admittedIn('capture_micro_profiler', lead), true);
+  assert.ok(studioNames(getAll(lead)).includes('mcp__robloxstudio__set_device_simulator'));
+  assert.ok(studioNames(getAll(lead)).includes('mcp__robloxstudio__capture_micro_profiler'));
   const none = await state.definition.execute({ query: 'zzzz' }, { agent: lead });
   assert.deepEqual(none.loaded, []);
   assert.ok(none.available.includes('search_assets'));
   assert.ok(!none.available.includes('get_project_structure'), 'core tools are not listed as loadable');
 });
 
-test('legacy: an existing activation condition still applies after admission', async () => {
-  const state = createStudioToolSearch({ serverName: 'robloxstudio' });
-  let options;
-  state.wrapRegister((_definition, given) => { options = given; return () => {}; })(tool('upload_asset'), { when: () => false });
-  await state.definition.execute({ names: ['upload_asset'] }, { agent: { id: 'lead' } });
-  assert.equal(await options.when({ agent: { id: 'lead' } }), false);
-});
-
 test('an unregistered tool leaves the search results and the guidance catalog', async () => {
-  const { state, disposers } = legacyFixture();
+  const { state, disposers } = mount();
   assert.match(state.definition.guidance.text(), /search_assets/);
   disposers.search_assets();
   assert.ok(!state.deferredNames().includes('mcp__robloxstudio__search_assets'));
@@ -248,14 +196,25 @@ test('an unregistered tool leaves the search results and the guidance catalog', 
   assert.deepEqual((await state.definition.execute({ query: 'creator store' }, { agent: { id: 'lead' } })).loaded, []);
 });
 
-test('legacy: the provided tools service wraps register and forwards every other member', () => {
+test('the provided tools service defers non-core tools and forwards every other member', () => {
   const calls = [];
-  const host = { register(definition, options) { calls.push([this === host, definition.name, typeof options.when]); return () => {}; }, schemas() { return this === host; } };
+  const host = { register(definition) { calls.push([this === host, definition.name]); return () => {}; }, schemas() { return this === host; } };
+  const state = createStudioToolSearch({ serverName: 'robloxstudio' });
+  const registry = new AgentToolRegistry();
+  state.attach({ registry });
   let provided;
   deferredTools({ provide: (name, value) => { assert.equal(name, 'tools'); provided = value; } },
-    { host: () => host, state: createStudioToolSearch({ serverName: 'robloxstudio' }) });
+    { host: () => host, state });
   provided.register(tool('search_assets'));
   provided.register(tool('get_project_structure'));
-  assert.deepEqual(calls, [[true, 'mcp__robloxstudio__search_assets', 'function'], [true, 'mcp__robloxstudio__get_project_structure', 'undefined']]);
+  assert.deepEqual(calls, [[true, 'mcp__robloxstudio__get_project_structure']], 'only the core tool reaches the host');
+  assert.ok(registry.get('mcp__robloxstudio__search_assets'), 'the deferred tool went to the per-agent registry');
   assert.equal(provided.schemas(), true, 'other members keep the host as this');
+});
+
+test('a deferred registration without an attached registry is refused', () => {
+  const state = createStudioToolSearch({ serverName: 'robloxstudio' });
+  const register = state.wrapRegister(() => () => {});
+  assert.doesNotThrow(() => register(tool('get_project_structure')), 'core tools still register');
+  assert.throws(() => register(tool('upload_asset')), /no agent tool registry is attached/);
 });

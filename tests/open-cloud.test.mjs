@@ -10,9 +10,8 @@ import { NAMES, studioArgs } from '../open-cloud-mcp.js';
 const { buildOpenCloudRoutes, status, FIELDS, PREFIX } = await import('../open-cloud-bridge.js');
 
 const SECRET = 'fixture-only-not-a-real-secret-12345';
-const browserPeer = { principal: { kind: 'owner' } };
-const connection = { browserPeer, admit: req => req.headers.cookie === 'synthetic-auth=ok'
-  ? { peer: browserPeer } : { rejection: 401 } };
+/** The Peer DSH's web server admits for the local browser owner on `auth: 'required'` routes. */
+const ownerPeer = { principal: { kind: 'owner' }, signal: new AbortController().signal };
 
 /** An in-memory credential service with the seam's describe/set/unset shape. */
 function fakeStore() {
@@ -31,11 +30,11 @@ function request(body, { method = 'POST', headers = {} } = {}) {
   const req = Readable.from([Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]);
   req.method = method;
   req.headers = { host: '127.0.0.1:50211', origin: 'http://127.0.0.1:50211',
-    'content-type': 'application/json', cookie: 'synthetic-auth=ok', ...headers };
+    'content-type': 'application/json', ...headers };
   return req;
 }
 
-/** Call one route and capture the JSON it answers. */
+/** Call one route as the admitted owner (unless `peer` is given) and capture the JSON it answers. */
 async function call(routes, name, body, options) {
   const route = routes.find(entry => entry.path === `${PREFIX}/${name}`);
   assert.ok(route, `route ${name}`);
@@ -44,11 +43,11 @@ async function call(routes, name, body, options) {
     writeHead(statusCode) { this.statusCode = statusCode; },
     end(payload) { result = { status: this.statusCode, text: payload.toString('utf8') }; },
   };
-  await route.handler(request(body, options), res, options?.peer);
+  await route.handler(request(body, options), res, options && 'peer' in options ? options.peer : ownerPeer);
   return { status: result.status, text: result.text, json: JSON.parse(result.text) };
 }
 
-const routesFor = store => buildOpenCloudRoutes({ get: name => (name === 'credentials' ? store : name === 'connection' ? connection : undefined) });
+const routesFor = store => buildOpenCloudRoutes({ get: name => (name === 'credentials' ? store : undefined) });
 
 test('write stores the value, and no response ever contains it', async () => {
   const store = fakeStore();
@@ -153,7 +152,7 @@ function hmrContext(store, { fail = false, withHmr = true } = {}) {
     runExclusive: async operation => operation(),
     reconcileProfile: async () => { calls.push('reconcile'); if (fail) throw Object.assign(new Error(`boom ${SECRET}`), { name: 'ProbeError' }); },
   };
-  return { calls, ctx: { get: name => (name === 'credentials' ? store : name === 'hmr' && withHmr ? hmr : name === 'connection' ? connection : undefined) } };
+  return { calls, ctx: { get: name => (name === 'credentials' ? store : name === 'hmr' && withHmr ? hmr : undefined) } };
 }
 
 test('applyProfileChange recomposes through HMR inside its exclusive queue', async () => {
@@ -189,61 +188,41 @@ test('credential changes do not recompose the profile or claim the MCP connectio
   assert.deepEqual(calls, []);
 });
 
-test('signed browser owner admission is required before accessing the store', async () => {
+test('the admitted browser owner Peer is required before accessing the store', async () => {
   let touches = 0;
   const guarded = { describe: async () => { touches++; }, set: async () => { touches++; }, unset: async () => { touches++; } };
+  const aborted = new AbortController();
+  aborted.abort();
   const cases = [
-    [connection, { cookie: undefined }, 401],
-    [connection, { origin: 'http://127.0.0.1:1' }, 403],
-    [connection, { origin: 'null' }, 403],
-    [connection, { 'sec-fetch-site': 'same-site' }, 403],
-    [connection, { 'content-type': 'text/plain' }, 415],
-    [{ browserPeer, admit: () => ({ rejection: 403 }) }, {}, 403],
-    [{ browserPeer, admit: () => ({ peer: { principal: { kind: 'owner' } } }) }, {}, 403],
-    [{ browserPeer, admit: () => { throw new Error(SECRET); } }, {}, 503],
+    [ownerPeer, { origin: 'http://127.0.0.1:1' }, 403],
+    [ownerPeer, { origin: 'null' }, 403],
+    [ownerPeer, { 'sec-fetch-site': 'same-site' }, 403],
+    [ownerPeer, { 'sec-fetch-site': 'cross-site' }, 403],
+    [ownerPeer, { host: 'evil.example', origin: 'http://evil.example' }, 403],
+    [ownerPeer, { 'content-type': 'text/plain' }, 415],
+    [{ principal: { kind: 'guest' }, signal: ownerPeer.signal }, {}, 403],
+    [{ principal: { kind: 'owner' }, signal: aborted.signal }, {}, 401],
     [undefined, {}, 503],
+    [null, {}, 503],
   ];
-  for (const [auth, headers, expected] of cases) {
-    const routes = buildOpenCloudRoutes({ get: key => key === 'credentials' ? guarded : auth });
+  const routes = buildOpenCloudRoutes({ get: key => (key === 'credentials' ? guarded : undefined) });
+  for (const [peer, headers, expected] of cases) {
     for (const action of ['read', 'write', 'clear']) {
-      const result = await call(routes, action, { field: 'apiKey', value: SECRET }, { headers });
-      assert.equal(result.status, expected, action);
+      const result = await call(routes, action, { field: 'apiKey', value: SECRET }, { headers, peer });
+      assert.equal(result.status, expected, `${action} ${JSON.stringify(headers)}`);
       assert.ok(!result.text.includes(SECRET));
     }
   }
   assert.equal(touches, 0);
 });
 
-test('DSH Desktop forwarded requests (no Origin, no Sec-Fetch-Site) reach the store after admission', async () => {
-  // Desktop's forwardWebRequest strips origin/sec-fetch-site and injects its own Host cookie.
+test('DSH Desktop forwarded requests (no Origin, no Sec-Fetch-Site) reach the store with the owner Peer', async () => {
+  // Desktop's forwardWebRequest strips origin/sec-fetch-site; the web server still admits the owner.
   const store = fakeStore();
-  const routes = buildOpenCloudRoutes({ get: key => (key === 'credentials' ? store : key === 'connection' ? connection : undefined) });
+  const routes = routesFor(store);
   for (const action of ['read', 'write', 'clear']) {
     const result = await call(routes, action, { field: 'creatorUserId', value: '12345' }, { headers: { origin: undefined } });
     assert.equal(result.status, 200, action);
-  }
-});
-
-test('DSH 0.2.3: the Peer the web server admitted decides, without connection.admit', async () => {
-  // 0.2.3 authenticates required routes in the web server and passes a provider-owned Peer that is
-  // not connection.browserPeer. connection may be absent from the registrant context.
-  const store = fakeStore();
-  const owner = { principal: { kind: 'owner' }, signal: new AbortController().signal };
-  const routes = buildOpenCloudRoutes({ get: key => (key === 'credentials' ? store : undefined) });
-  for (const action of ['read', 'write', 'clear']) {
-    const result = await call(routes, action, { field: 'creatorUserId', value: '12345' }, { peer: owner, headers: { origin: undefined, cookie: undefined } });
-    assert.equal(result.status, 200, action);
-  }
-  const aborted = new AbortController();
-  aborted.abort();
-  for (const [peer, headers, expected] of [
-    [{ principal: { kind: 'guest' }, signal: owner.signal }, {}, 403],
-    [{ principal: { kind: 'owner' }, signal: aborted.signal }, {}, 401],
-    [owner, { origin: 'http://127.0.0.1:1' }, 403],
-    [owner, { 'sec-fetch-site': 'cross-site' }, 403],
-  ]) {
-    const result = await call(routes, 'read', { field: 'apiKey' }, { peer, headers });
-    assert.equal(result.status, expected);
   }
 });
 

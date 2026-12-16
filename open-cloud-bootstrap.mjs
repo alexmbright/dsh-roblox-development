@@ -1,11 +1,11 @@
-/** Credential containment for the reviewed @chrrxs/robloxstudio-mcp@3.6.0 entry only. */
+/** Credential containment for the reviewed @chrrxs/robloxstudio-mcp@3.7.0 entry only. */
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import * as nodeModule from 'node:module';
 import { basename, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const entryHash = 'e3d2ebe2bd023d200bb89eeaba0692ecf8abea81516b631f814f4ea2b9a96eb5';
+const entryHash = 'a222cae212ab36b0299d7b7008f2dcd8ba48eac247a5011ad1561dccab4c2840';
 const handoff = 'dsh:roblox-open-cloud-credentials';
 let pending;
 
@@ -30,8 +30,8 @@ function transform(bytes) {
   }
   let source = bytes.toString('utf8');
   const edits = [
-    ['this.apiKey = config.apiKey || process.env.ROBLOX_OPEN_CLOUD_API_KEY || "";',
-      'this.apiKey = config.apiKey || dshOpenCloud.apiKey || "";'],
+    ['this.apiKey = config2.apiKey || process.env.ROBLOX_OPEN_CLOUD_API_KEY || "";',
+      'this.apiKey = config2.apiKey || dshOpenCloud.apiKey || "";'],
     ['const envGroupId = process.env.ROBLOX_CREATOR_GROUP_ID;', 'const envGroupId = dshOpenCloud.creatorGroupId;'],
     ['const envUserId = process.env.ROBLOX_CREATOR_USER_ID;', 'const envUserId = dshOpenCloud.creatorUserId;'],
     [`  const openCloudKey = flagValue("--open-cloud-key");
@@ -86,18 +86,18 @@ function transform(bytes) {
   }[status] ?? \`Open Cloud API error (\${status})\`;
   return new OpenCloudRequestError(message, status);
 }`],
-    [`      if (error instanceof Error) {
-        if (error.name === "AbortError") {
+    [`      if (error51 instanceof Error) {
+        if (error51.name === "AbortError") {
           throw new Error("Request timed out");
         }
-        throw error;
+        throw error51;
       }
-      throw new Error(\`Unknown error: \${String(error)}\`);`,
-      `      if (error instanceof OpenCloudRequestError) throw error;
-      if (error instanceof Error && error.name === "AbortError") throw new Error("Request timed out");
+      throw new Error(\`Unknown error: \${String(error51)}\`);`,
+      `      if (error51 instanceof OpenCloudRequestError) throw error51;
+      if (error51 instanceof Error && error51.name === "AbortError") throw new Error("Request timed out");
       throw new Error("Open Cloud request failed.");`, 2],
-    ['      const response = await fetch(url.toString(), {\n        method,\n        headers,',
-      '      const response = await fetch(url.toString(), {\n        redirect: authRequired ? "error" : "follow",\n        method,\n        headers,'],
+    ['      const response = await fetch(url2.toString(), {\n        method,\n        headers,',
+      '      const response = await fetch(url2.toString(), {\n        redirect: authRequired ? "error" : "follow",\n        method,\n        headers,'],
     ['        headers: { "x-api-key": this.apiKey },', '        redirect: "error",\n        headers: { "x-api-key": this.apiKey },'],
     [`      const deliveryResponse = await fetch(\`\${this.baseUrl}/asset-delivery-api/v1/assetId/\${assetId}\`, {
         headers: {
@@ -122,10 +122,13 @@ function transform(bytes) {
       }
       const location = URL.parse(delivery.location);
       if (!location) throw new Error("Roblox asset delivery returned an invalid download location.");`],
-    ['    const message = readField(error, "message");\n    throw new OpenCloudOperationError(typeof message === "string" && message ? message : "Open Cloud reported an unspecified operation error.", operationPath, typeof code === "number" ? code : void 0);',
+    ['    const message = readField(error51, "message");\n    throw new OpenCloudOperationError(typeof message === "string" && message ? message : "Open Cloud reported an unspecified operation error.", operationPath, typeof code === "number" ? code : void 0);',
       '    throw new OpenCloudOperationError("Open Cloud reported an asset upload error.", "(withheld)", typeof code === "number" ? code : void 0);'],
     ['throw new OpenCloudOperationError("Open Cloud operation completed without an asset ID.", operationPath, void 0, true);',
       'throw new OpenCloudOperationError("Open Cloud operation completed without an asset ID.", "(withheld)", void 0, true);'],
+    // 3.7.0 re-executes dist/index.js in a detached child on non-Windows hosts; that child would
+    // skip this digest check and transform. Keep the server in this process.
+    ['} else if (startStdioRelayIfNeeded()) {\n} else {', '} else {'],
   ];
   for (const edit of edits) source = replace(source, ...edit);
   const preamble = `import { takeOpenCloudCredentials as dshTakeOpenCloud } from '${handoff}';\nconst dshOpenCloud = dshTakeOpenCloud();\n`;

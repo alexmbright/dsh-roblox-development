@@ -776,7 +776,7 @@ export function createSkillGuard({ brain, evidence, log = line => console.warn(l
 /**
  * Durable-enough record of every worker each lead created, with audit evidence that survives the
  * worker's handle being disposed. Evidence is read from the live session while one exists, and
- * from the durable log (`sessionQuery.observeSession`, or `inspectSession` on DSH 0.2.2-rc.5) after settlement or restart.
+ * from the durable log (`sessionQuery.observeSession`) after settlement or restart.
  * @param options.brain - pinned brain.
  * @param options.ctx - registrant context supplying agents, sessions, sessionQuery and subagents.
  * @returns the store.

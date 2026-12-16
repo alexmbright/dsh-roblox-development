@@ -68,9 +68,12 @@ test('explicit fixture args run unchanged with no credential templates or ambien
   } }) };
   realm.isolate = () => realm;
   const ctx = {
-    get: name => name === 'loader' ? { import: async () => null, unwrapExports: () => null } : undefined,
+    get: name => name === 'loader' ? {
+      import: async specifier => (specifier === '@deepseek-ai/dsh-tools/pipeline' ? { AgentToolRegistry: class { set() {} } } : null),
+      unwrapExports: () => null,
+    } : undefined,
     isolate: () => realm,
-    tools: { register: definition => { registered.push(definition.name); return () => {}; } },
+    tools: { register: definition => { registered.push(definition.name); return () => {}; }, include: () => () => {} },
     on() {},
   };
   await apply(ctx, { args });
@@ -161,7 +164,7 @@ test('pinned MCP uses synthetic credentials only on Open Cloud requests, not in 
   const initialized = await request(1, 'initialize', {
     protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'bootstrap test', version: '1' },
   });
-  assert.deepEqual(initialized.result.serverInfo, { name: 'robloxstudio-mcp', version: '3.6.0' });
+  assert.deepEqual(initialized.result.serverInfo, { name: 'robloxstudio-mcp', version: '3.7.0' });
   assert.match(stderr, /\[install-plugin\] Installed MCPPlugin\.rbxmx/);
   assert.ok(existsSync(join(plugins, 'MCPPlugin.rbxmx')));
   send({ method: 'notifications/initialized' });

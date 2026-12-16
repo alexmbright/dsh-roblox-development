@@ -33,12 +33,9 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 25));
 function harness({ hmr, main } = {}) {
   const routes = [];
   const events = [];
-  const browserPeer = { principal: { kind: 'owner' } };
-  const connection = { browserPeer, admit: req => req.headers.cookie === 'synthetic-auth=ok'
-    ? { peer: browserPeer } : { rejection: 401 } };
   const defaultModel = main === undefined ? undefined : { currentSelection: () => ({ ...main }) };
   const ctx = {
-    get: key => key === 'connection' ? connection : (key === 'llm' ? llm : key === 'hmr' ? hmr : key === 'agentDefaultModel' ? defaultModel : key === 'webServer' ? { register: route => { routes.push(route); return () => {}; } } : undefined),
+    get: key => (key === 'llm' ? llm : key === 'hmr' ? hmr : key === 'agentDefaultModel' ? defaultModel : key === 'webServer' ? { register: route => { routes.push(route); return () => {}; } } : undefined),
     provide: () => {},
     emit: (name, payload) => events.push({ name, payload }),
   };
@@ -46,7 +43,10 @@ function harness({ hmr, main } = {}) {
   return { routes, events };
 }
 
-/** Drive one route as the authenticated browser by default. */
+/**
+ * Drive one route as the authenticated browser by default. The web server admits a Peer for
+ * `auth: 'required'` routes; the synthetic cookie selects the owner, anything else a guest.
+ */
 async function call(routes, pathname, body, headers = { host: '127.0.0.1:1', origin: 'http://127.0.0.1:1', cookie: 'synthetic-auth=ok' }) {
   const route = routes.find(candidate => candidate.path === `/api/roblox-controls${pathname}`);
   assert.ok(route, `route ${pathname} not registered`);
@@ -60,7 +60,8 @@ async function call(routes, pathname, body, headers = { host: '127.0.0.1:1', ori
     writeHead(status) { response.status = status; },
     end(buffer) { response.body = JSON.parse(Buffer.from(buffer).toString('utf8')); },
   };
-  await route.handler(req, res);
+  const peer = { principal: { kind: headers.cookie === 'synthetic-auth=ok' ? 'owner' : 'guest' } };
+  await route.handler(req, res, peer);
   return response;
 }
 
@@ -76,10 +77,10 @@ test('the bridge refuses a cross-origin page', async () => {
   assert.equal(response.status, 403);
 });
 
-test('unauthenticated callers cannot modify routing', async () => {
+test('callers other than the browser owner cannot modify routing', async () => {
   const { routes, events } = harness();
   const response = await call(routes, '/write', {}, { host: '127.0.0.1:1', origin: 'http://127.0.0.1:1' });
-  assert.equal(response.status, 401);
+  assert.equal(response.status, 403);
   assert.deepEqual(events, []);
 });
 
@@ -287,12 +288,12 @@ test('the Visual gate bridge defaults to Off, persists On across a restart, and 
   assert.equal((await call(harness({ hmr }).routes, '/visual-gate/read', {})).body.value, 'off');
 });
 
-test('the Visual gate bridge rejects bad values and unauthenticated callers, and reports a failed live reload', async () => {
+test('the Visual gate bridge rejects bad values and non-owner callers, and reports a failed live reload', async () => {
   await resetSettings();
   const { routes } = harness();
   assert.equal((await call(routes, '/visual-gate/write', { value: 'auto' })).status, 400);
   assert.equal((await call(routes, '/visual-gate/write', {})).status, 400);
-  assert.equal((await call(routes, '/visual-gate/write', { value: 'on' }, { host: '127.0.0.1:1', origin: 'http://127.0.0.1:1' })).status, 401);
+  assert.equal((await call(routes, '/visual-gate/write', { value: 'on' }, { host: '127.0.0.1:1', origin: 'http://127.0.0.1:1' })).status, 403);
   await assert.rejects(readFile(path.join(sandbox, 'roblox-settings.json'), 'utf8'), 'nothing was saved by a refused write');
   const warn = console.warn; console.warn = () => {};
   try {

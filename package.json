@@ -1,6 +1,6 @@
 {
   "name": "@alexturbo/dsh-roblox-development",
-  "version": "1.8.3",
+  "version": "1.9.0",
   "private": false,
   "type": "module",
   "description": "Self-provisioning Roblox toolchain with shared pinned binaries, workspace-local routine state, offline skills and explicit worker routes.",
@@ -71,11 +71,11 @@
     "tests/*.test.mjs"
   ],
   "dependencies": {
-    "@chrrxs/robloxstudio-mcp": "3.6.0"
+    "@chrrxs/robloxstudio-mcp": "3.7.0"
   },
   "engines": {
     "node": "^22.15.0 || >=24.0.0",
-    "dsh": ">=0.2.2-rc.5 <0.4.0"
+    "dsh": ">=0.2.3-alpha.3 <0.4.0"
   },
   "repository": {
     "type": "git",

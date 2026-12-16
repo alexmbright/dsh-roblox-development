@@ -1,6 +1,5 @@
 /**
- * Stored-Session reads across DSH releases: `observeSession` leases (0.2.3+) and the
- * `inspectSession` fallback (0.2.2-rc.5).
+ * Stored-Session reads through `observeSession` leases.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +13,7 @@ const capture = (attachmentId, callId, time) => [
   { type: 'tool/result', seq: 1, time, data: { turn: 1, message: { toolCallId: callId, content: [{ type: 'text', text: '{}' }, { type: 'image', attachment: ref(attachmentId) }] } } },
 ];
 
-/** A 0.2.3-style query service: observation leases, no inspectSession. */
+/** A query service with observation leases. */
 function observingQuery(stored) {
   const calls = [];
   let open = 0;
@@ -40,16 +39,15 @@ function observingQuery(stored) {
   };
 }
 
-test('availability covers both DSH releases', () => {
+test('availability requires observeSession', () => {
   assert.equal(canReadStoredSession(undefined), false);
   assert.equal(canReadStoredSession({}), false);
   assert.equal(canReadStoredSession({ observeSession() {} }), true);
-  assert.equal(canReadStoredSession({ inspectSession() {} }), true);
+  assert.equal(canReadStoredSession({ inspectSession() {} }), false, 'the removed rc.5 method is not enough');
 });
 
-test('observeSession is preferred, skips projections, forwards the signal and releases the lease', async () => {
+test('observeSession skips projections, forwards the signal and releases the lease', async () => {
   const query = observingQuery(new Map([['w', { header: { parentSession: 'lead', origin: 'subagent' }, events: capture('sha256-a', 'c1', 5) }]]));
-  query.inspectSession = async () => { throw new Error('legacy path must not run when observeSession exists'); };
   const signal = new AbortController().signal;
   const view = await readStoredSession(query, 'w', session => ({ header: session.header, count: session.events.length, id: session.id }), signal);
   assert.deepEqual(view, { header: { id: 'w', parentSession: 'lead', origin: 'subagent' }, count: 2, id: 'w' });
@@ -69,27 +67,20 @@ test('missing sessions reject with the service error', async () => {
   await assert.rejects(readStoredSession(observingQuery(new Map()), 'gone', () => 1), /Session gone not found/);
 });
 
-test('DSH 0.2.2-rc.5 inspectSession remains the fallback', async () => {
-  const prepared = { id: 'w', header: { parentSession: 'lead' }, events: [] };
-  const query = { inspectSession: async (id, read, signal) => read({ ...prepared, signal }) };
-  const signal = new AbortController().signal;
-  assert.equal(await readStoredSession(query, 'w', session => session.signal === signal && session.header.parentSession, signal), 'lead');
-});
-
-test('an observation without events falls back to inspectSession when present', async () => {
-  const query = {
-    observeSession: async () => ({ header: {}, [Symbol.dispose]() {} }),
-    inspectSession: async (_id, read) => read({ header: { legacy: true }, events: [] }),
-  };
-  assert.equal(await readStoredSession(query, 'w', session => session.header.legacy), true);
+test('an observation without events rejects and still releases the lease', async () => {
+  let released = false;
+  const query = { observeSession: async () => ({ header: {}, [Symbol.dispose]() { released = true; } }) };
+  await assert.rejects(readStoredSession(query, 'w', () => 1), /session log unavailable/);
+  assert.equal(released, true);
 });
 
 test('no read method rejects instead of returning empty evidence', async () => {
   await assert.rejects(readStoredSession(undefined, 'w', () => 1), /session log unavailable/);
   await assert.rejects(readStoredSession({}, 'w', () => 1), /session log unavailable/);
+  await assert.rejects(readStoredSession({ inspectSession: async (_id, read) => read({}) }, 'w', () => 1), /session log unavailable/);
 });
 
-test('screenshots and the sidebar bridge read settled workers on DSH 0.2.3', async () => {
+test('screenshots and the sidebar bridge read settled workers', async () => {
   const stored = new Map([
     ['lead', { header: {}, events: [] }],
     ['qa', { header: { origin: 'subagent', parentSession: 'lead' }, events: capture('sha256-bbbbbbbbbbbbbbbb2222222222', 'c2', 2000) }],

@@ -42,7 +42,12 @@ function tree({ dir = mkdtempSync(path.join(tmpdir(), 'att-')) } = {}) {
           { kind: 'child', id: 'qa', parentId: 'lead', name: 'qa-devices' },
         ],
       },
-      sessionQuery: { inspectSession: async (id, read) => { if (id !== 'qa') throw new Error('not found'); return read(qa); } },
+      sessionQuery: {
+        observeSession: async id => {
+          if (id !== 'qa') throw new Error('not found');
+          return { header: qa.header, events: qa.events, [Symbol.dispose]() {} };
+        },
+      },
       attachments: { imageHostPath: attachment => path.join(dir, attachment.attachmentId) },
       llm: { resolveModelInfo: async (_p, model) => ({ inputModalities: model === 'blind' ? ['text'] : ['text', 'image'] }) },
     })[key],
@@ -220,10 +225,10 @@ test('the sidebar bridge lists a worker Session\'s whole tree and serves only it
   const { ctx, impl } = tree();
   assert.equal(await rootSessionOf(ctx, 'impl'), 'lead');
   assert.equal(await rootSessionOf(ctx, 'qa'), 'lead', 'settled worker resolved through its durable header');
-  const browserPeer = { principal: { kind: 'owner' } };
-  const connection = { browserPeer, admit: req => req.headers.cookie === 'synthetic-auth=ok'
-    ? { peer: browserPeer } : { rejection: 401 } };
-  const routes = Object.fromEntries(buildScreenshotRoutes({ get: name => name === 'connection' ? connection : ctx.get(name) }).map(route => [route.path.split('/').pop(), route.handler]));
+  // The web server authenticates `auth: 'required'` routes and hands the admitted Peer to the handler.
+  const owner = { principal: { kind: 'owner' } };
+  const handlers = Object.fromEntries(buildScreenshotRoutes(ctx).map(route => [route.path.split('/').pop(), route.handler]));
+  const routes = Object.fromEntries(Object.entries(handlers).map(([name, handler]) => [name, (req, res, peer = owner) => handler(req, res, peer)]));
   const response = () => {
     const res = { status: 0, headers: {}, body: [], headersSent: false };
     res.writeHead = (status, headers) => { res.status = status; res.headers = headers; res.headersSent = true; };
@@ -247,10 +252,12 @@ test('the sidebar bridge lists a worker Session\'s whole tree and serves only it
   assert.equal(cross.status, 403);
   const unauthenticated = response();
   const image = request('GET', '/api/roblox-screenshots/image');
-  delete image.headers.cookie;
   delete image.headers.origin;
-  await routes.image(image, unauthenticated);
-  assert.equal(unauthenticated.status, 401);
+  await routes.image(image, unauthenticated, { principal: { kind: 'guest' } });
+  assert.equal(unauthenticated.status, 403, 'a non-owner Peer is refused');
+  const noPeer = response();
+  await handlers.image(request('GET', '/api/roblox-screenshots/image'), noPeer);
+  assert.equal(noPeer.status, 503, 'a handler without an admitted Peer refuses');
   const missing = response();
   await routes.image(request('GET', `/api/roblox-screenshots/image?session=lead&id=cap-zzzzzzzzzz`), missing);
   assert.equal(missing.status, 404);

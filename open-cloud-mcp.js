@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { accessSync } from 'node:fs';
-import { createStudioToolSearch, deferredTools, mountAgentTools, supportsAgentTools } from './studio-tool-search.js';
+import { createStudioToolSearch, deferredTools, mountAgentTools } from './studio-tool-search.js';
 
 export const NAMES = Object.freeze({
   apiKey: 'ROBLOX_OPEN_CLOUD_API_KEY',
@@ -29,16 +29,7 @@ export function studioArgs(profileDir, bundleUrl = import.meta.url) {
   throw new Error(`${packageName} is missing; reinstall Roblox development with its dependencies.`);
 }
 
-/** Import a host module that older DSH releases may not ship; undefined when it is missing. */
-async function importOptional(loader, specifier) {
-  try {
-    return (await loader.import(specifier)) ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** rc.5's MCP resolver accepts an empty string, but parks the whole connection on undefined. */
+/** The MCP resolver accepts an empty string, but parks the whole connection on undefined. */
 function optionalCredentials(ctx, getHostProvider) {
   ctx.provide('credentials', {
     async resolve(ref) {
@@ -60,12 +51,9 @@ export async function apply(ctx, config = {}) {
   const scoped = search === undefined ? ctx.isolate('credentials') : ctx.isolate('credentials').isolate('tools');
   await scoped.plugin(optionalCredentials, () => ctx.get('credentials')).await();
   if (search !== undefined) {
-    // DSH 0.2.3-alpha.3 removed register(tool, { when }); it offers per-agent registries instead.
-    // Earlier hosts lack AgentToolRegistry and keep the `when` path.
-    const pipeline = await importOptional(loader, '@deepseek-ai/dsh-tools/pipeline');
-    if (supportsAgentTools(pipeline, ctx.tools)) {
-      mountAgentTools(ctx, { state: search, AgentToolRegistry: pipeline.AgentToolRegistry });
-    }
+    // Deferred Studio tools live in a per-agent registry included in ctx.tools.
+    const { AgentToolRegistry } = await loader.import('@deepseek-ai/dsh-tools/pipeline');
+    mountAgentTools(ctx, { state: search, AgentToolRegistry });
     await scoped.plugin(deferredTools, { host: () => ctx.tools, state: search }).await();
     ctx.tools.register(search.definition);
   }
@@ -86,7 +74,7 @@ export async function apply(ctx, config = {}) {
     expandTemplates: true,
     env: {
       ELECTRON_RUN_AS_NODE: '1',
-      // The rc.5 ambient scrub does not cover creator IDs. Override all three with
+      // The ambient environment scrub does not cover creator IDs. Override all three with
       // empty strings for arbitrary fixture args rather than passing stored or ambient values.
       ...Object.fromEntries([...refs].map(ref => [ref, useBootstrap ? '${credential:' + ref + '}' : ''])),
       // Preloads/HTTP debug can observe credentials before or outside the bootstrap.

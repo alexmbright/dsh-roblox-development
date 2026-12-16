@@ -36,7 +36,7 @@ export function writeJson(res, status, body) {
  * Require loopback authority, refuse non-same-origin fetch metadata, and require any Origin
  * to match Host. Origin may be absent: DSH Desktop forwards panel requests from its
  * `dsh-app://` window without Origin or Sec-Fetch-Site and attaches its own owner cookie.
- * Authentication is then decided by DSH's Connection (`admit`).
+ * Authentication is decided by DSH's web server, which admits the Peer.
  * @param req - the incoming request.
  * @returns whether the request may be served.
  */
@@ -64,31 +64,19 @@ function sameOrigin(req) {
 /**
  * Require the authenticated DSH browser owner before running any bridge operation.
  *
- * DSH 0.2.3+: the web server authenticates every `auth: 'required'` route itself and hands the
- * admitted Peer to the handler. Each credential provider owns its Peer, so the owner is identified
- * by its principal, not by identity with `connection.browserPeer` (now an in-process Peer only).
- * DSH 0.2.2-rc.5: handlers receive no Peer; admission is asked of `connection.admit`, whose owner
- * Peer is `connection.browserPeer`.
- * @param ctx - registrant context (legacy path reads `connection`).
+ * The web server authenticates every `auth: 'required'` route itself and hands the admitted Peer
+ * to the handler. Each credential provider owns its Peer, so the owner is identified by its
+ * principal. A handler called without a Peer has no authentication to rely on and refuses.
+ * @param _ctx - registrant context (unused; kept for a stable call shape).
  * @param req - the incoming request.
  * @param peer - the Peer the web server admitted, when it passes one.
  * @returns an HTTP status to refuse with, or undefined to serve.
  */
-export function browserOwnerRejection(ctx, req, peer) {
+export function browserOwnerRejection(_ctx, req, peer) {
   if (!sameOrigin(req)) return 403;
-  if (peer !== undefined && peer !== null) {
-    if (peer.signal?.aborted) return 401;
-    return peer.principal?.kind === 'owner' ? undefined : 403;
-  }
-  try {
-    const connection = ctx.get('connection');
-    if (typeof connection?.admit !== 'function') return 503;
-    const admission = connection.admit(req);
-    if ('rejection' in admission) return admission.rejection;
-    return admission.peer === connection.browserPeer && admission.peer?.principal.kind === 'owner' ? undefined : 403;
-  } catch {
-    return 503;
-  }
+  if (peer === undefined || peer === null) return 503;
+  if (peer.signal?.aborted) return 401;
+  return peer.principal?.kind === 'owner' ? undefined : 403;
 }
 
 /** Answer a rejected browser request without exposing admission details. */

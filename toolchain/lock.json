@@ -19,14 +19,14 @@
         },
         {
           "name": "stylua",
-          "version": "2.6.0",
-          "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-windows-x86_64.zip",
-          "sha256": "fd13b4014e3b779c244bbc03f2c282e357f15bc526de6a6fa5ecbc447538313c",
+          "version": "2.7.0",
+          "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-windows-x86_64.zip",
+          "sha256": "137708771affeb81cafae6f16fdc34c8c180a9948f7fb1782379bc46edc43c50",
           "binaries": [
             {
               "name": "stylua",
               "path": "stylua.exe",
-              "sha256": "8be0383e979b3c699bf6bfbfc0770038534d071b0479fee188636c4b54cd338b"
+              "sha256": "63fdde17f1f1d8bf15787d3b428087777def5d26c6389518451bcfc37655d102"
             }
           ]
         },
@@ -45,37 +45,37 @@
         },
         {
           "name": "luau",
-          "version": "0.748.0",
-          "url": "https://github.com/luau-lang/luau/releases/download/0.748/luau-windows.zip",
-          "sha256": "072b06454fb0fa5c355a6aaae361a01c4d35d120a37d0fe4fd1a880a9ffebeab",
+          "version": "0.750.0",
+          "url": "https://github.com/luau-lang/luau/releases/download/0.750/luau-windows.zip",
+          "sha256": "9b89613725cf6c665020f0bdb3feee5c9dbc7884aec78db92a38b7bc3419dba4",
           "binaries": [
             {
               "name": "luau",
               "path": "luau.exe",
-              "sha256": "687cb8e275e8a6a2ef1f786f1c84f5412f3e2159da204d75adfbda58823a7b31"
+              "sha256": "225224aaec01b1fce774c12deea6df8570ce02e29ed4b7bc3ed2f4754436c6a4"
             },
             {
               "name": "luau-analyze",
               "path": "luau-analyze.exe",
-              "sha256": "fc390cf50b7a7fa5304c96555e07247fd944a6ab752812669d9be5c041744dea"
+              "sha256": "1ff7bb62715402d8bbe5bf4083df77f420354892086decdd9f9572b7381cdbdb"
             },
             {
               "name": "luau-compile",
               "path": "luau-compile.exe",
-              "sha256": "98c3329b43c3d4c37a544dede63a58ae46ca9d78400d537d85664f918e5b6b73"
+              "sha256": "411c317e00eafbe598f5442470523596e0e064acd1e6e57d8fc6a56620a002f6"
             }
           ]
         },
         {
           "name": "luau-lsp",
-          "version": "1.70.1",
-          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.70.1/luau-lsp-win64.zip",
-          "sha256": "64225b9738102a30de6ee09fb28e5a3827edc402ecf2a6364af570312468159f",
+          "version": "1.71.0",
+          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-win64.zip",
+          "sha256": "161e790671463b39b2f5060df1846c2e7cb1caa62bb579d0e49c695045cf1693",
           "binaries": [
             {
               "name": "luau-lsp",
               "path": "luau-lsp.exe",
-              "sha256": "3c834f9402c82681ef2b8cc171c769f239eb094028bb31469296e1f0f4c489a6"
+              "sha256": "745cb1210eeb6f4da1f83311e277a8ad65ea18b2f6fdfe6f02ba0c959cc2049e"
             }
           ]
         }
@@ -98,9 +98,9 @@
         },
         {
           "name": "stylua",
-          "version": "2.6.0",
-          "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-macos-aarch64.zip",
-          "sha256": "dab9b66d340ca5ffc8225211f1dcf89b84783e09b8cbec8c518497eba81f3c42",
+          "version": "2.7.0",
+          "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-macos-aarch64.zip",
+          "sha256": "34490cc709eecb943296cd4604580a723d875d456a61cf7403875bfd49e486dc",
           "binaries": [
             {
               "name": "stylua",
@@ -123,32 +123,32 @@
         },
         {
           "name": "luau",
-          "version": "0.748.0",
-          "url": "https://github.com/luau-lang/luau/releases/download/0.748/luau-macos.zip",
-          "sha256": "1f9f958573901cf24c2149124ace9322d5ec590e041f12833176a940888c399f",
+          "version": "0.750.0",
+          "url": "https://github.com/luau-lang/luau/releases/download/0.750/luau-macos.zip",
+          "sha256": "e8f395aa1e9451e1d0fd24d5a4a24be98e54b525e3a38ac10ece717efe028e01",
           "binaries": [
             {
               "name": "luau",
               "path": "luau",
-              "sha256": "ffa8a983eca03a7d6bb44259ad20c60fee7cb071eec88663e06274f8cc8f88df"
+              "sha256": "9bb930cfa5af69cafe40dc51392129f091730e2676ab2f6c3752df1f13c143cf"
             },
             {
               "name": "luau-analyze",
               "path": "luau-analyze",
-              "sha256": "d67988fe8fe41327408c0b2d2127d579cf08024ae6888c5cc31ad3f28e86aa5d"
+              "sha256": "30fa5887dcd63c26f976ee3a6e8eae85c747d66642a7bc5bfa0cec1ddb7b6280"
             },
             {
               "name": "luau-compile",
               "path": "luau-compile",
-              "sha256": "b6a35f1305a6af9bf536decf85cfc55b7e696fa30fa9fd6ecf128dbcec572feb"
+              "sha256": "465a0082fdaa9e1501f27bb65445abaf36372026d88208b1296ed66f6e87047a"
             }
           ]
         },
         {
           "name": "luau-lsp",
-          "version": "1.70.1",
-          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.70.1/luau-lsp-macos.zip",
-          "sha256": "7d3936e8dec6dc77547abd061d2e950da392562a5f94858b880f23dba50d84cd",
+          "version": "1.71.0",
+          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-macos.zip",
+          "sha256": "612629aebc90b80d5925409d42958bacbca4921879ed01474308af1324dea726",
           "binaries": [
             {
               "name": "luau-lsp",
@@ -175,9 +175,9 @@
         },
         {
           "name": "stylua",
-          "version": "2.6.0",
-          "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-x86_64.zip",
-          "sha256": "a485f72bbfa22e4642e77a84b5edc2611a5cab7477b34e2e709dd8f78e919895",
+          "version": "2.7.0",
+          "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-linux-x86_64.zip",
+          "sha256": "0614b17b21f02f8ac6f39723c5a2f1920c3421ecefa4e5a79e0e7a871d821849",
           "binaries": [
             {
               "name": "stylua",
@@ -200,32 +200,32 @@
         },
         {
           "name": "luau",
-          "version": "0.748",
-          "url": "https://github.com/luau-lang/luau/releases/download/0.748/luau-ubuntu.zip",
-          "sha256": "e6905c04dbccaeff54ca4986b0017f125db5aa301bcb34d0446355cbfee5bc83",
+          "version": "0.750",
+          "url": "https://github.com/luau-lang/luau/releases/download/0.750/luau-ubuntu.zip",
+          "sha256": "4590dfc8af7dfcec163ab8a0947a5f90dbdca7bb5e12e2cb169dbe8f6e878cab",
           "binaries": [
             {
               "name": "luau",
               "path": "luau",
-              "sha256": "5f7b64720e4662ea276815462239afa7af32858c099d0f97eb784ba79b934114"
+              "sha256": "672bf03aaff8a944d0f8a9fa68e131027ac3de97b1a6a29ce82fe22aab884562"
             },
             {
               "name": "luau-analyze",
               "path": "luau-analyze",
-              "sha256": "48e814ee50fc03f9ddce14b744232531f1b8b76b373f098c4ee8562d42de0775"
+              "sha256": "de3cf085cc462d620348f64632e05575809923848ff7637bccba72d57177e506"
             },
             {
               "name": "luau-compile",
               "path": "luau-compile",
-              "sha256": "6d103a2da20e3376d7f832f251d582b45fe31034f7f0db4ec10e28fa8d22d1be"
+              "sha256": "d3f6d725836d8362301ef78fd90195a3fd55b71537814b9acc8cb61e7f2099b2"
             }
           ]
         },
         {
           "name": "luau-lsp",
-          "version": "1.70.1",
-          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.70.1/luau-lsp-linux-x86_64.zip",
-          "sha256": "1a2ea1ae4f98f8946cefd970a4b54853e11ab4775e6932faa7f60cf920346567",
+          "version": "1.71.0",
+          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-linux-x86_64.zip",
+          "sha256": "8da6ed202c577bca5907ba40d43eb8f50c8807f427a866622c8831fdc11418c2",
           "binaries": [
             {
               "name": "luau-lsp",
@@ -252,9 +252,9 @@
         },
         {
           "name": "stylua",
-          "version": "2.6.0",
-          "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-aarch64.zip",
-          "sha256": "8e67539e5fdf7a81cd03cf592b0df18d3bb96ee17a5ea5d9bf67b86387b903b0",
+          "version": "2.7.0",
+          "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-linux-aarch64.zip",
+          "sha256": "c5e4b625c4b2c64ba12b43e3ad762c379c8d61610e144500c29a35547eb83c32",
           "binaries": [
             {
               "name": "stylua",
@@ -264,9 +264,9 @@
         },
         {
           "name": "luau-lsp",
-          "version": "1.70.1",
-          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.70.1/luau-lsp-linux-arm64.zip",
-          "sha256": "6062345b95124ca937b8c324b74bc3fddb1d6919ba133c58f8b17945ce1acbc2",
+          "version": "1.71.0",
+          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-linux-arm64.zip",
+          "sha256": "840f1a91119fccf677bedebc695bc7ec74cb72be130cab890d7dcc733517036b",
           "binaries": [
             {
               "name": "luau-lsp",
@@ -293,9 +293,9 @@
         },
         {
           "name": "stylua",
-          "version": "2.6.0",
-          "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-macos-x86_64.zip",
-          "sha256": "90779aa873837b2dff8eb3361bd27950303914c24265a59cae0a0d0629d71585",
+          "version": "2.7.0",
+          "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.7.0/stylua-macos-x86_64.zip",
+          "sha256": "c09647cf6c73b12f943b9423503663e5dc993ba9962fb844e515616aaa595e6d",
           "binaries": [
             {
               "name": "stylua",
@@ -305,9 +305,9 @@
         },
         {
           "name": "luau-lsp",
-          "version": "1.70.1",
-          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.70.1/luau-lsp-macos.zip",
-          "sha256": "7d3936e8dec6dc77547abd061d2e950da392562a5f94858b880f23dba50d84cd",
+          "version": "1.71.0",
+          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-macos.zip",
+          "sha256": "612629aebc90b80d5925409d42958bacbca4921879ed01474308af1324dea726",
           "binaries": [
             {
               "name": "luau-lsp",
@@ -319,6 +319,6 @@
     }
   },
   "unsupported": {
-    "win32-arm64": "No native ARM64 Windows asset set upstream: StyLua, Selene and Luau publish x64 only."
+    "win32-arm64": "No complete native ARM64 Windows asset set upstream: Lune and StyLua publish ARM64, but Selene, Luau and luau-lsp publish x64 only."
   }
 }
