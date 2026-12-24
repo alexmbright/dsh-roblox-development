@@ -1,5 +1,7 @@
 # Roblox development for DSH
 
+[![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/alexmbright/dsh-roblox-development)
+
 A DeepSeek Harness preset bundle for Roblox work: a lead agent coordinates tiered workers and one Studio operator, with pinned offline skills, an editable model-routing matrix, and pinned command-line tools that run without shell approvals.
 
 Package: `@alexturbo/dsh-roblox-development` · Preset ID: `roblox` · Licence: MIT · Not affiliated with Roblox or its dependency authors.
