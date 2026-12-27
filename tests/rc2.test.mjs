@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 const text = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
 test('the shim-free compatibility range and native delegation guidance remain explicit', async () => {
   const manifest = JSON.parse(await text('package.json'));
-  assert.equal(manifest.engines.dsh, '>=0.2.3-alpha.3 <0.4.0');
+  assert.equal(manifest.engines.dsh, '>=0.2.3-alpha.3 <0.5.0-0');
   const patch = await text('cordis.patch.yml');
   const teams = await text('skills/roblox-tiered-workflow/references/teams.md');
   assert.doesNotMatch(patch + teams, /interrupt_agent/);

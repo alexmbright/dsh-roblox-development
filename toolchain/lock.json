@@ -45,24 +45,24 @@
         },
         {
           "name": "luau",
-          "version": "0.750.0",
-          "url": "https://github.com/luau-lang/luau/releases/download/0.750/luau-windows.zip",
-          "sha256": "9b89613725cf6c665020f0bdb3feee5c9dbc7884aec78db92a38b7bc3419dba4",
+          "version": "0.751.0",
+          "url": "https://github.com/luau-lang/luau/releases/download/0.751/luau-windows.zip",
+          "sha256": "07381c4c45006cbf4e26082729163ad89a7dea41430430c5dbb1322ab99e1752",
           "binaries": [
             {
               "name": "luau",
               "path": "luau.exe",
-              "sha256": "225224aaec01b1fce774c12deea6df8570ce02e29ed4b7bc3ed2f4754436c6a4"
+              "sha256": "74500071f0c2f02e199fefc4b48472bb7e83b9fe7d9b7059dff68b2098559189"
             },
             {
               "name": "luau-analyze",
               "path": "luau-analyze.exe",
-              "sha256": "1ff7bb62715402d8bbe5bf4083df77f420354892086decdd9f9572b7381cdbdb"
+              "sha256": "16e1205eeee6a96305c98edddaa01bc25a32bef22649ba50f527b574a3cbcc9e"
             },
             {
               "name": "luau-compile",
               "path": "luau-compile.exe",
-              "sha256": "411c317e00eafbe598f5442470523596e0e064acd1e6e57d8fc6a56620a002f6"
+              "sha256": "3cee501c9ce6f2f08253194de624521d42e14545a2dee9aac51eac05527a7da7"
             }
           ]
         },
@@ -123,24 +123,24 @@
         },
         {
           "name": "luau",
-          "version": "0.750.0",
-          "url": "https://github.com/luau-lang/luau/releases/download/0.750/luau-macos.zip",
-          "sha256": "e8f395aa1e9451e1d0fd24d5a4a24be98e54b525e3a38ac10ece717efe028e01",
+          "version": "0.751.0",
+          "url": "https://github.com/luau-lang/luau/releases/download/0.751/luau-macos.zip",
+          "sha256": "446153455a46a700fd7edecb3b73df98e773735d4fb8fee7bc50c6af308d7091",
           "binaries": [
             {
               "name": "luau",
               "path": "luau",
-              "sha256": "9bb930cfa5af69cafe40dc51392129f091730e2676ab2f6c3752df1f13c143cf"
+              "sha256": "81ccbc6e91d8a94e889a926f4d741f7039cb51c02239e010b35e78a8d4679d25"
             },
             {
               "name": "luau-analyze",
               "path": "luau-analyze",
-              "sha256": "30fa5887dcd63c26f976ee3a6e8eae85c747d66642a7bc5bfa0cec1ddb7b6280"
+              "sha256": "cccd467c8144894529202bb3f36052fd406bdea0aff7ab13de7042d642f18851"
             },
             {
               "name": "luau-compile",
               "path": "luau-compile",
-              "sha256": "465a0082fdaa9e1501f27bb65445abaf36372026d88208b1296ed66f6e87047a"
+              "sha256": "23f68a2ea4c0efe578f9dfe537aff0644e6e991b09b3d11e69a92ed28e54b91b"
             }
           ]
         },
@@ -200,24 +200,24 @@
         },
         {
           "name": "luau",
-          "version": "0.750",
-          "url": "https://github.com/luau-lang/luau/releases/download/0.750/luau-ubuntu.zip",
-          "sha256": "4590dfc8af7dfcec163ab8a0947a5f90dbdca7bb5e12e2cb169dbe8f6e878cab",
+          "version": "0.751",
+          "url": "https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip",
+          "sha256": "5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9",
           "binaries": [
             {
               "name": "luau",
               "path": "luau",
-              "sha256": "672bf03aaff8a944d0f8a9fa68e131027ac3de97b1a6a29ce82fe22aab884562"
+              "sha256": "2df43919213daf7cd84b822f96793c8382da5c8c6ae17d41d99ba1d6f48c6f58"
             },
             {
               "name": "luau-analyze",
               "path": "luau-analyze",
-              "sha256": "de3cf085cc462d620348f64632e05575809923848ff7637bccba72d57177e506"
+              "sha256": "c1f227ba6039055903a4b008537ad310d7e95e6f1acb9f8d382ffb7f12c89c33"
             },
             {
               "name": "luau-compile",
               "path": "luau-compile",
-              "sha256": "d3f6d725836d8362301ef78fd90195a3fd55b71537814b9acc8cb61e7f2099b2"
+              "sha256": "a0b4f02db807749ba536322cfcdd6dabed318c446e1c74719d73508741397ac0"
             }
           ]
         },

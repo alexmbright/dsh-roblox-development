@@ -19,7 +19,7 @@ Package: `@alexturbo/dsh-roblox-development` · Preset ID: `roblox` · Licence: 
 
 ## Requirements
 
-- DeepSeek Harness Desktop 0.2.3-alpha.3 or newer, below 0.4.0 (tested on 0.2.3-alpha.4, 0.3.0-rc.1 and 0.3.0-rc.3). The browser panels require the authenticated DSH browser connection.
+- DeepSeek Harness Desktop 0.2.3-alpha.3 through 0.4.x. The browser panels require the authenticated DSH browser connection.
 - Roblox Studio installed and signed in, with **Studio as MCP server** enabled in Assistant → Manage MCP Servers.
 - Your model-provider accounts signed into DSH. No subscriptions are bundled.
 - Network access once, for first-run toolchain provisioning.
@@ -38,7 +38,7 @@ Five native targets, with coverage limited only where upstream publishes no asse
 | `linux-arm64` | Lune, StyLua, luau-lsp |
 | `darwin-x64` | Lune, StyLua, luau-lsp |
 
-Selene 0.33.0 and Luau 0.750 publish no ARM64 Linux build and no Intel macOS build, so those two targets provision three tools; the workspace runtime reports the missing ones as blocked rather than failing silently. **Windows ARM64 is unsupported** — Lune and StyLua now publish ARM64 Windows builds, but Selene, Luau and luau-lsp still ship x64-only Windows assets. Every download is a fixed GitHub release URL with a SHA-256 in `toolchain/lock.json`; nothing uses a floating tag.
+Selene 0.33.0 and Luau 0.751 publish no ARM64 Linux build and no Intel macOS build, so those two targets provision three tools; the workspace runtime reports the missing ones as blocked rather than failing silently. **Windows ARM64 is unsupported** — Lune and StyLua now publish ARM64 Windows builds, but Selene, Luau and luau-lsp still ship x64-only Windows assets. Every download is a fixed GitHub release URL with a SHA-256 in `toolchain/lock.json`; nothing uses a floating tag.
 
 ## Install
 
@@ -243,6 +243,8 @@ Two preset tools call Open Cloud over plain HTTPS from the DSH host process with
 ## Releases
 
 Notes for every version are on [GitHub Releases](https://github.com/alexmbright/dsh-roblox-development/releases).
+
+- **1.9.1** — Accept stable DSH 0.4.x alongside the previously supported versions. The upper bound excludes 0.5 prereleases. Checked the built-in preset schemas on 0.4.0-rc.1. Updated Luau from 0.750 to 0.751 for Windows x64, macOS ARM64 and Linux x64. Routing and Studio dependencies are unchanged.
 
 - **1.9.0** — Native DSH 0.3.0-rc.3. The compatibility shims for DSH 0.2.2-rc.5 through 0.2.3-alpha.2 are gone, so the DSH requirement is now `>=0.2.3-alpha.3 <0.4.0`; that is the oldest release with every API the plugin now uses alone. On-demand Studio tools use only the `AgentToolRegistry` (the `when` path and the re-check of a tool's own `when` condition are removed). Stored Sessions are read only through `observeSession` (the `inspectSession` fallback is removed). The settings, routing and screenshots bridges accept only the Peer the web server admitted (the `connection.admit` path is removed): a guest Peer gets 403, an aborted one 401, and a request without a Peer 503. The rc.2 and rc.3 upgrade guides don't affect any surface the plugin uses, and the standard preset the Roblox preset builds on hasn't changed since 0.2.3-alpha.3, so the preset is unchanged. `@chrrxs/robloxstudio-mcp` 3.7.0 (was 3.6.0): new `--compact` and `--defer-tools` flags, closing one Studio is less likely to sign out the others, and smaller playtest and MicroProfiler fixes. The credential-containment bootstrap was re-reviewed against 3.7.0. Four anchors were renamed by the bundler and are updated, and `entryHash` is the digest of the new `dist/index.js`. A new edit turns off 3.7.0's stdio relay, which on macOS and Linux would re-run `dist/index.js` in a detached process without the digest check and transform. The new `studio-credential-lock.exe` only runs for Studio under Wine and is hash-pinned upstream. Toolchain: StyLua 2.7.0 (was 2.6.0), Luau 0.750 (was 0.748), luau-lsp 1.71.0 (was 1.70.1); Lune 0.11.2, Selene 0.33.0 and roblox-brain v3.0.1 are already current. **luau-lsp 1.71.0 makes `luau-lsp analyze` use the new type solver by default**; pass `--flag:LuauSolverV2=false` to keep the old one if a project's diagnostics change. The Open Cloud operation index is rebuilt from the current creator-docs spec (619 operations, was 423).
 - **1.8.3** — Support DSH 0.3.0. The DSH requirement is now `>=0.2.2-rc.5 <0.4.0` (was `<0.3.0`, which accepted 0.3.0 prereleases but would refuse the 0.3.0 release). No code changes: the 0.2.3-alpha.4 and 0.3.0-alpha.1 upgrade guides do not touch any surface this bundle uses, every preset row and its config validate against 0.3.0-rc.1, and the sidebar page, screenshots tab and panel icon register on 0.3.0-rc.1. Earlier DSH versions down to 0.2.2-rc.5 keep working unchanged.

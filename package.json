@@ -1,6 +1,6 @@
 {
   "name": "@alexturbo/dsh-roblox-development",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": false,
   "type": "module",
   "description": "Self-provisioning Roblox toolchain with shared pinned binaries, workspace-local routine state, offline skills and explicit worker routes.",
@@ -75,7 +75,7 @@
   },
   "engines": {
     "node": "^22.15.0 || >=24.0.0",
-    "dsh": ">=0.2.3-alpha.3 <0.4.0"
+    "dsh": ">=0.2.3-alpha.3 <0.5.0-0"
   },
   "repository": {
     "type": "git",
